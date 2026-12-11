@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "node --test tests/**/*.test.js",
+    "test": "node tests/run-tests.js",
     "lint": "eslint src prisma",
     "format": "prettier --write \"src/**/*.js\" \"prisma/**/*.js\"",
     "prisma:generate": "prisma generate",
