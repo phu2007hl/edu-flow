@@ -44,9 +44,9 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
     confirmPassword: '',
     organizationName: '',
     studentCode: '',
+    schoolName: '',
     major: '',
     cohort: '',
-    schoolId: '',
   });
   const [schools, setSchools] = useState([]);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -68,14 +68,7 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
     if (!isOpen) return;
     apiRequest('/auth/schools', {}, { skipAuthRefresh: true })
       .then((res) => {
-        const list = res.data?.items || [];
-        setSchools(list);
-        if (list.length > 0) {
-          setRegForm((prev) => ({
-            ...prev,
-            schoolId: prev.schoolId || list[0].id,
-          }));
-        }
+        setSchools(res.data?.items || []);
       })
       .catch(() => {});
   }, [isOpen]);
@@ -139,12 +132,7 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
     setIsSubmitting(true);
     try {
       const { confirmPassword: _confirm, ...payload } = parsed.data;
-      const res = await register({
-        ...payload,
-        ...(regForm.role === 'STUDENT' && regForm.schoolId
-          ? { schoolId: regForm.schoolId }
-          : {}),
-      });
+      const res = await register(payload);
       if (res.requiresApproval) {
         setPendingMessage(res.message);
       } else {
@@ -394,28 +382,26 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
               />
             </div>
 
-            {regForm.role === 'STUDENT' && schools.length > 0 && (
+            {regForm.role === 'STUDENT' && (
               <div>
-                <label
-                  htmlFor="modalStudentSchool"
-                  className="block text-sm font-medium text-brand-text mb-1.5"
-                >
-                  Trường đang theo học
-                </label>
-                <select
-                  id="modalStudentSchool"
-                  value={regForm.schoolId}
+                <Input
+                  label="Trường đang theo học"
+                  name="modalStudentSchoolName"
+                  list="modal-approved-schools-list"
+                  placeholder="Nhập tên trường của bạn (hoặc chọn gợi ý)"
+                  value={regForm.schoolName}
                   onChange={(e) =>
-                    setRegForm({ ...regForm, schoolId: e.target.value })
+                    setRegForm({ ...regForm, schoolName: e.target.value })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none"
-                >
-                  {schools.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  error={fieldErrors.schoolName}
+                />
+                {schools.length > 0 && (
+                  <datalist id="modal-approved-schools-list">
+                    {schools.map((s) => (
+                      <option key={s.id} value={s.name} />
+                    ))}
+                  </datalist>
+                )}
               </div>
             )}
 

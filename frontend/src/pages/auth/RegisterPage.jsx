@@ -28,9 +28,9 @@ export function RegisterPage() {
     confirmPassword: '',
     organizationName: '',
     studentCode: '',
+    schoolName: '',
     major: '',
     cohort: '',
-    schoolId: '',
   });
   const [schools, setSchools] = useState([]);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -41,11 +41,7 @@ export function RegisterPage() {
   useEffect(() => {
     apiRequest('/auth/schools', {}, { skipAuthRefresh: true })
       .then((res) => {
-        const list = res.data?.items || [];
-        setSchools(list);
-        if (list.length > 0) {
-          setForm((prev) => ({ ...prev, schoolId: prev.schoolId || list[0].id }));
-        }
+        setSchools(res.data?.items || []);
       })
       .catch(() => {});
   }, []);
@@ -72,10 +68,7 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       const { confirmPassword: _confirm, ...payload } = parsed.data;
-      const res = await register({
-        ...payload,
-        ...(form.role === 'STUDENT' && form.schoolId ? { schoolId: form.schoolId } : {}),
-      });
+      const res = await register(payload);
       if (res.requiresApproval) {
         setPendingMessage(res.message);
       } else {
@@ -229,30 +222,26 @@ export function RegisterPage() {
 
               {form.role === 'STUDENT' && (
                 <>
-                  {schools.length > 0 && (
-                    <div>
-                      <label
-                        htmlFor="studentSchool"
-                        className="block text-sm font-medium text-brand-text mb-1.5"
-                      >
-                        Trường đang theo học
-                      </label>
-                      <select
-                        id="studentSchool"
-                        value={form.schoolId}
-                        onChange={(e) =>
-                          setForm({ ...form, schoolId: e.target.value })
-                        }
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      >
+                  <div>
+                    <Input
+                      label="Trường đang theo học"
+                      name="schoolName"
+                      list="approved-schools-list"
+                      placeholder="Nhập tên trường của bạn (hoặc chọn gợi ý)"
+                      value={form.schoolName}
+                      onChange={(e) =>
+                        setForm({ ...form, schoolName: e.target.value })
+                      }
+                      error={fieldErrors.schoolName}
+                    />
+                    {schools.length > 0 && (
+                      <datalist id="approved-schools-list">
                         {schools.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
+                          <option key={s.id} value={s.name} />
                         ))}
-                      </select>
-                    </div>
-                  )}
+                      </datalist>
+                    )}
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Input
                     label="Mã sinh viên"

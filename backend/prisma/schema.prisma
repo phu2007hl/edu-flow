@@ -112,6 +112,7 @@ model User {
 
   // Student-specific fields
   studentCode String?
+  schoolName  String?
   major       String?
   cohort      String?
 
