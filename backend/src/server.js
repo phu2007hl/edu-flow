@@ -1,11 +1,15 @@
+import http from 'node:http';
 import app from './app.js';
 import { env } from './config/env.js';
 import { prisma } from './config/prisma.js';
+import { initSocket } from './socket.js';
 
 async function startServer() {
   try {
     await prisma.$connect();
-    app.listen(env.port, () => {
+    const httpServer = http.createServer(app);
+    initSocket(httpServer);
+    httpServer.listen(env.port, () => {
       console.log(`EduFlow API listening on http://localhost:${env.port}`);
     });
   } catch (err) {

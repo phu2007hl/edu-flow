@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../middlewares/errorHandler.js';
+import { createNotification } from '../notifications/notifications.service.js';
 
 function parseOptionalDate(value) {
   if (!value) return null;
@@ -215,6 +216,7 @@ export async function verifyPassportItem(
     include: {
       passport: {
         select: {
+          studentId: true,
           student: { select: { organizationId: true } },
         },
       },
@@ -232,7 +234,7 @@ export async function verifyPassportItem(
     );
   }
 
-  return prisma.passportItem.update({
+  const updated = await prisma.passportItem.update({
     where: { id: itemId },
     data: {
       verificationStatus: decision,
@@ -241,6 +243,21 @@ export async function verifyPassportItem(
       rejectionReason: decision === 'REJECTED' ? rejectionReason : null,
     },
   });
+
+  await createNotification({
+    userId: item.passport.studentId,
+    title:
+      decision === 'VERIFIED'
+        ? 'Minh chứng Skill Passport đã xác thực'
+        : 'Minh chứng Skill Passport bị từ chối',
+    body:
+      decision === 'VERIFIED'
+        ? `"${item.title}" đã được Nhà trường xác thực.`
+        : `"${item.title}" chưa được xác thực: ${rejectionReason}`,
+    link: '/app/student/passport',
+  });
+
+  return updated;
 }
 
 // ==========================================

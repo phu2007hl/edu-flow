@@ -22,6 +22,7 @@ export const registerSchema = z
     }),
     organizationName: z.string().trim().max(160).optional().or(z.literal('')),
     studentCode: z.string().trim().max(40).optional().or(z.literal('')),
+    schoolName: z.string().trim().max(160).optional().or(z.literal('')),
     major: z.string().trim().max(120).optional().or(z.literal('')),
     cohort: z.string().trim().max(40).optional().or(z.literal('')),
     schoolId: z.string().trim().optional().or(z.literal('')),

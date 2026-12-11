@@ -16,6 +16,7 @@ const USER_PUBLIC_SELECT = {
   isDemo: true,
   organizationId: true,
   studentCode: true,
+  schoolName: true,
   major: true,
   cohort: true,
   organization: {
@@ -91,6 +92,8 @@ export async function registerUser(input) {
   const result = await prisma.$transaction(async (tx) => {
     let organizationId = null;
 
+    let resolvedSchoolName = isStudent ? input.schoolName?.trim() || null : null;
+
     if (!isStudent) {
       const org = await tx.organization.create({
         data: {
@@ -108,6 +111,18 @@ export async function registerUser(input) {
         throw new AppError('Trường học được chọn không hợp lệ.', 400);
       }
       organizationId = schoolOrg.id;
+      resolvedSchoolName = schoolOrg.name;
+    } else if (resolvedSchoolName) {
+      const matchedSchool = await tx.organization.findFirst({
+        where: {
+          type: 'SCHOOL',
+          status: 'APPROVED',
+          name: { equals: resolvedSchoolName, mode: 'insensitive' },
+        },
+      });
+      if (matchedSchool) {
+        organizationId = matchedSchool.id;
+      }
     }
 
     const user = await tx.user.create({
@@ -120,6 +135,7 @@ export async function registerUser(input) {
         status: isStudent ? 'ACTIVE' : 'PENDING',
         organizationId,
         studentCode: isStudent ? input.studentCode || null : null,
+        schoolName: resolvedSchoolName,
         major: isStudent ? input.major || null : null,
         cohort: isStudent ? input.cohort || null : null,
       },

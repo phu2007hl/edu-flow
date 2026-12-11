@@ -1,26 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Award,
   BarChart3,
+  Bell,
   Briefcase,
   Building2,
   CalendarDays,
+  CheckCheck,
   FileText,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   MessageSquare,
   ShieldCheck,
+  UserCheck,
   Users,
   Video,
   X,
 } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
 import { useAuth } from '../features/auth/AuthContext';
+import { apiRequest } from '../services/api';
 
 const ROLE_LABELS = {
   SCHOOL: 'Nhà trường / Khoa',
@@ -35,6 +39,7 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/app/school/partnerships', label: 'Hồ sơ hợp tác (MOU)', icon: FileText },
     { to: '/app/school/jobs', label: 'Kiểm duyệt tuyển dụng', icon: Briefcase },
     { to: '/app/school/events', label: 'Sự kiện & Điểm danh', icon: CalendarDays },
+    { to: '/app/school/students', label: 'Xác minh sinh viên', icon: UserCheck },
     { to: '/app/school/passports', label: 'Xác thực Skill Passport', icon: Award },
     { to: '/app/school/messages', label: 'Nhắn tin & Phòng họp', icon: MessageSquare },
     { to: '/app/school/reports', label: 'Báo cáo thống kê', icon: BarChart3 },
@@ -57,6 +62,7 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/app/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
     { to: '/app/admin/users', label: 'Quản lý tài khoản', icon: Users },
     { to: '/app/admin/approvals', label: 'Duyệt tổ chức', icon: ShieldCheck },
+    { to: '/app/admin/leads', label: 'Lead tư vấn', icon: Mail },
   ],
 };
 
@@ -65,46 +71,104 @@ export function AppLayout() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const notifRef = useRef(null);
+
   const navItems = NAV_ITEMS_BY_ROLE[user?.role] || [];
+
+  const fetchNotifications = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      setNotifLoading(true);
+      const res = await apiRequest('/notifications');
+      setNotifications(res.data?.items || []);
+      setUnreadCount(res.data?.unreadCount || 0);
+    } catch {
+      // Bỏ qua lỗi polling thông báo nhẹ
+    } finally {
+      setNotifLoading(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    fetchNotifications();
+    const timer = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(timer);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
         setMobileOpen(false);
+        setNotifOpen(false);
+      }
+    }
+    function handleClickOutside(e) {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, []);
+
+  async function handleMarkRead(id) {
+    try {
+      await apiRequest(`/notifications/${id}/read`, { method: 'PATCH' });
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleMarkAllRead() {
+    try {
+      await apiRequest('/notifications/read-all', { method: 'PATCH' });
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      // ignore
+    }
+  }
 
   async function handleLogout() {
     await logout();
-    navigate('/login');
+    navigate('/');
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200">
-      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
-        <Logo to="/" size="sm" />
+    <div className="flex flex-col h-full bg-slate-900 text-slate-300 border-r border-slate-800">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+        <Logo to="/" size="sm" dark />
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           aria-label="Đóng menu điều hướng"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
-      <div className="px-4 py-4 border-b border-slate-100">
-        <p className="text-xs font-medium text-slate-500">
+      <div className="px-4 py-4 border-b border-slate-800 bg-slate-900/60">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           Vai trò hiện tại
         </p>
-        <p className="mt-1 text-sm font-bold text-secondary">
+        <p className="mt-1 text-sm font-bold text-white">
           {ROLE_LABELS[user?.role] || user?.role}
         </p>
         {user?.organization?.name && (
-          <p className="mt-0.5 text-xs text-slate-500 truncate">
+          <p className="mt-0.5 text-xs text-slate-400 truncate">
             {user.organization.name}
           </p>
         )}
@@ -127,8 +191,8 @@ export function AppLayout() {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
                   isActive
-                    ? 'bg-light-blue text-primary font-semibold'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-brand-text'
+                    ? 'bg-indigo-600 text-white shadow-sm font-semibold'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`
               }
             >
@@ -139,21 +203,21 @@ export function AppLayout() {
         })}
       </nav>
 
-      <div className="p-3 border-t border-slate-200">
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+      <div className="p-3 border-t border-slate-800">
+        <button
+          type="button"
           onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition"
         >
           <LogOut className="w-4 h-4" aria-hidden="true" />
           Đăng xuất
-        </Button>
+        </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-background text-brand-text">
+    <div className="min-h-screen flex bg-slate-50 text-slate-800">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0">{sidebarContent}</aside>
 
@@ -161,7 +225,7 @@ export function AppLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
@@ -171,7 +235,7 @@ export function AppLayout() {
 
       {/* Main area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -183,7 +247,7 @@ export function AppLayout() {
             </button>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary transition"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Về trang chủ EduFlow</span>
@@ -191,19 +255,107 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Notification Bell */}
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !notifOpen;
+                  setNotifOpen(next);
+                  if (next) fetchNotifications();
+                }}
+                className="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                aria-label="Thông báo"
+                aria-expanded={notifOpen}
+              >
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50">
+                  <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Thông báo ({unreadCount} chưa đọc)
+                    </h3>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                        Đọc tất cả
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                    {notifLoading && notifications.length === 0 ? (
+                      <p className="p-4 text-xs text-slate-500 text-center">
+                        Đang tải thông báo...
+                      </p>
+                    ) : notifications.length === 0 ? (
+                      <p className="p-6 text-xs text-slate-500 text-center">
+                        Chưa có thông báo nào.
+                      </p>
+                    ) : (
+                      notifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            if (!item.isRead) handleMarkRead(item.id);
+                            if (item.link) {
+                              setNotifOpen(false);
+                              navigate(item.link);
+                            }
+                          }}
+                          className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition ${
+                            item.isRead ? 'bg-white' : 'bg-indigo-50/50'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-semibold text-slate-900">
+                              {item.title}
+                            </p>
+                            {!item.isRead && (
+                              <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0 mt-1" />
+                            )}
+                          </div>
+                          {item.body && (
+                            <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">
+                              {item.body}
+                            </p>
+                          )}
+                          <p className="mt-1 text-[10px] text-slate-400">
+                            {new Date(item.createdAt).toLocaleString('vi-VN')}
+                          </p>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-semibold text-brand-text leading-tight">
+              <p className="text-sm font-semibold text-slate-900 leading-tight">
                 {user?.fullName}
               </p>
               <p className="text-xs text-slate-500">{user?.email}</p>
             </div>
-            <div className="w-9 h-9 rounded-full bg-light-blue text-primary font-display font-bold text-sm flex items-center justify-center border border-primary/20">
+            <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 font-display font-bold text-sm flex items-center justify-center border border-indigo-200">
               {user?.fullName?.charAt(0)?.toUpperCase() || 'E'}
             </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
           <Outlet />
         </main>
       </div>

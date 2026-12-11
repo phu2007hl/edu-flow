@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduFlow – Nền tảng kết nối Nhà trường, Doanh nghiệp & Sinh viên</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+
+    /* Active Scroll-Spy Navigation State */
+    .nav-link {
+      position: relative;
+      transition: color 0.2s ease;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 2.5px;
+      border-radius: 9999px;
+      background-color: #4f46e5;
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.25s ease;
+    }
+    .nav-link.nav-active {
+      color: #4f46e5;
+      font-weight: 600;
+    }
+    .nav-link.nav-active::after {
+      transform: scaleX(1);
+    }
+
+    /* Smooth fade animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- ===================================================================== -->
+  <!-- LANDING PAGE VIEW                                                     -->
+  <!-- ===================================================================== -->
+  <div id="landing-view" class="min-h-screen flex flex-col">
+
+    <!-- STICKY HEADER (Scroll-Spy + Single Top-Right Login Button) -->
+    <header id="main-header" class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 transition-shadow">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+          <!-- Brand Logo -->
+          <a href="#trang-chu" class="flex items-center gap-2.5 group">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-display font-extrabold text-lg shadow-sm group-hover:shadow-md transition">
+              F
+            </div>
+            <div class="flex flex-col">
+              <span class="font-display font-extrabold text-lg tracking-tight text-slate-900 leading-none">EduFlow</span>
+              <span class="text-[10px] font-medium text-slate-500 tracking-wide uppercase mt-0.5">B2B2C Platform</span>
+            </div>
+          </a>
+
+          <!-- Center Desktop Navigation -->
+          <nav id="desktop-nav" class="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600" aria-label="Điều hướng chính">
+            <a href="#trang-chu" data-section="trang-chu" class="nav-link nav-active py-1 hover:text-indigo-600">Trang chủ</a>
+            <a href="#dinh-huong" data-section="dinh-huong" class="nav-link py-1 hover:text-indigo-600">Định hướng</a>
+            <a href="#giai-phap" data-section="giai-phap" class="nav-link py-1 hover:text-indigo-600">Giải pháp</a>
+            <a href="#tinh-nang" data-section="tinh-nang" class="nav-link py-1 hover:text-indigo-600">Tính năng</a>
+            <a href="#doi-tuong" data-section="doi-tuong" class="nav-link py-1 hover:text-indigo-600">Đối tượng sử dụng</a>
+            <a href="#gioi-thieu" data-section="gioi-thieu" class="nav-link py-1 hover:text-indigo-600">Giới thiệu</a>
+          </nav>
+
+          <!-- Top-Right Single Login Button + Mobile Menu Toggle -->
+          <div class="flex items-center gap-3">
+            <button onclick="openLoginModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm hover:shadow transition active:scale-[0.98]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+              </svg>
+              <span>Đăng nhập</span>
+            </button>
+            <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" aria-label="Mở menu">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-lg">
+        <a href="#trang-chu" data-section="trang-chu" onclick="closeMobileMenu()" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-indigo-600 bg-indigo-50">Trang chủ</a>
+        <a href="#dinh-huong" data-section="dinh-huong" onclick="closeMobileMenu()" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">Định hướng</a>
+        <a href="#giai-phap" data-section="giai-phap" onclick="closeMobileMenu()" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">Giải pháp</a>
+        <a href="#tinh-nang" data-section="tinh-nang" onclick="closeMobileMenu()" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">Tính năng</a>
+        <a href="#doi-tuong" data-section="doi-tuong" onclick="closeMobileMenu()" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">Đối tượng sử dụng</a>
+        <a href="#gioi-thieu" data-section="gioi-thieu" onclick="closeMobileMenu()" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">Giới thiệu</a>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- =================================================================== -->
+      <!-- SECTION 1: HERO BANNER & INTERACTIVE ASSISTANT CARD                 -->
+      <!-- =================================================================== -->
+      <section id="trang-chu" class="scroll-section relative overflow-hidden bg-gradient-to-b from-white via-indigo-50/40 to-slate-50 pt-12 pb-16 lg:pt-16 lg:pb-24">
+        <div class="absolute inset-0 pointer-events-none opacity-40" style="background-image: radial-gradient(#c7d2fe 1px, transparent 1px); background-size: 28px 28px;"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            
+            <!-- Left Column: Value Prop + 2 CTAs (No small login link) -->
+            <div class="lg:col-span-7 space-y-6">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-xs sm:text-sm font-semibold">
+                <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                <span>Nền tảng kết nối số B2B2C • Nhà trường – Doanh nghiệp – Sinh viên</span>
+              </div>
+
+              <h1 class="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-slate-900 tracking-tight leading-[1.18]">
+                EduFlow – Một nền tảng, kết nối toàn diện <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-600">Nhà trường, Doanh nghiệp và Sinh viên</span>
+              </h1>
+
+              <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                Chuẩn hóa quy trình hợp tác đào tạo, xác thực minh chứng năng lực sinh viên qua Skill Passport và ghép nối cơ hội thực tập – tuyển dụng minh bạch trên một không gian số thống nhất.
+              </p>
+
+              <!-- Strictly ONLY 2 CTAs (No small inline login link) -->
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+                <a href="#dinh-huong" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-600/20 hover:shadow-lg transition active:scale-[0.99]">
+                  <span>Khám phá định hướng nghề nghiệp</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                  </svg>
+                </a>
+                <button onclick="openSkillPassportModal()" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm sm:text-base shadow-sm transition active:scale-[0.99]">
+                  <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+                  </svg>
+                  <span>Xem hồ sơ năng lực mẫu</span>
+                </button>
+              </div>
+
+              <!-- Trust / Highlights Row -->
+              <div class="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-500">
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                  Chuẩn hóa dữ liệu hợp tác
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                  Xác thực Skill Passport bằng QR
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                  Đa vai trò trên 1 cổng thông tin
+                </span>
+              </div>
+            </div>
+
+            <!-- Right Column: Interactive Assistant Card (Monogram 'F' + Question at top) -->
+            <div class="lg:col-span-5">
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xl shadow-slate-200/60 overflow-hidden">
+                <!-- Card Header -->
+                <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <!-- Circular Monogram Avatar 'F' -->
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white font-display font-extrabold text-lg ring-2 ring-indigo-400/40 shrink-0">
+                      F
+                    </div>
+                    <div>
+                      <div class="font-semibold text-sm leading-tight">Trợ lý EduFlow</div>
+                      <div class="flex items-center gap-1.5 text-xs text-slate-300 mt-0.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>Hỗ trợ định hướng nhanh</span>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 text-indigo-200">Tương tác</span>
+                </div>
+
+                <!-- Card Body: Opening Question & 4 Quick-Select Buttons AT THE TOP -->
+                <div class="p-5 space-y-4">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900 mb-3">
+                      Bạn đang tìm hiểu EduFlow với vai trò hoặc nhu cầu nào?
+                    </p>
+                    <div class="grid grid-cols-2 gap-2" id="assistant-quick-replies">
+                      <button onclick="selectAssistantTopic('student')" data-topic="student" class="assistant-chip text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-indigo-50 border-indigo-500 text-indigo-700">
+                        🎓 Sinh viên tìm hướng đi
+                      </button>
+                      <button onclick="selectAssistantTopic('school')" data-topic="school" class="assistant-chip text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-slate-50">
+                        🏛️ Nhà trường & Khoa
+                      </button>
+                      <button onclick="selectAssistantTopic('company')" data-topic="company" class="assistant-chip text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-slate-50">
+                        🏢 Doanh nghiệp tuyển dụng
+                      </button>
+                      <button onclick="selectAssistantTopic('passport')" data-topic="passport" class="assistant-chip text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-slate-50">
+                        🛡️ Xem Skill Passport
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Dynamic Response Area -->
+                  <div id="assistant-response-box" class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-3 animate-fade-in">
+                    <div class="flex items-start gap-2.5">
+                      <div class="w-6 h-6 rounded-full bg-indigo-600 text-white font-display font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">F</div>
+                      <div class="text-sm text-slate-700 leading-relaxed" id="assistant-response-text">
+                        Bạn có thể làm bài trắc nghiệm nhanh <strong>5 câu hỏi</strong> ngay bên dưới để nhận gợi ý nhóm ngành phù hợp, sau đó xây dựng <strong>Skill Passport</strong> có xác thực từ Khoa & Doanh nghiệp.
+                      </div>
+                    </div>
+                    <div class="pl-8">
+                      <a id="assistant-action-btn" href="#dinh-huong" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">
+                        <span>Làm bài trắc nghiệm 5 câu ngay</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SECTION 2: KHÁM PHÁ ĐỊNH HƯỚNG NGHỀ NGHIỆP (MOVED HERE!)            -->
+      <!-- =================================================================== -->
+      <section id="dinh-huong" class="scroll-section py-16 lg:py-24 bg-white border-t border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            
+            <!-- Left Column: Intro + Monogram F + Disclaimer -->
+            <div class="lg:col-span-5 space-y-5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold uppercase tracking-wide">
+                Trải nghiệm tương tác • 2 phút
+              </div>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Khám phá định hướng nghề nghiệp phù hợp với bạn
+              </h2>
+              <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                Trả lời nhanh 5 câu hỏi tình huống thực tế để nhận gợi ý lộ trình phát triển kỹ năng, nhóm vị trí thực tập tiềm năng và cách chuẩn bị hồ sơ năng lực trên EduFlow.
+              </p>
+
+              <!-- Assistant Note Card -->
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-600 to-blue-600 text-white font-display font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm">
+                  F
+                </div>
+                <div class="space-y-1">
+                  <div class="text-sm font-semibold text-slate-900">Gợi ý từ Trợ lý EduFlow</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Hãy chọn phương án phản ánh đúng nhất thói quen học tập và giải quyết vấn đề của bạn hiện tại. Không có đáp án đúng hay sai.
+                  </p>
+                </div>
+              </div>
+
+              <p class="text-xs text-slate-500 leading-relaxed border-l-2 border-slate-300 pl-3">
+                <strong>Lưu ý:</strong> Kết quả trắc nghiệm mang tính chất tham khảo định hướng ban đầu. Sinh viên nên kết hợp trao đổi với cố vấn học tập và trải nghiệm thực tế tại doanh nghiệp.
+              </p>
+            </div>
+
+            <!-- Right Column: 5-Question Interactive Quiz -->
+            <div class="lg:col-span-7">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-lg shadow-slate-200/50 p-6 sm:p-8">
+                
+                <!-- Quiz Active State -->
+                <div id="quiz-container">
+                  <div class="flex items-center justify-between gap-4 mb-3">
+                    <span id="quiz-step-label" class="text-xs font-bold uppercase tracking-wider text-indigo-600">Câu 1 / 5</span>
+                    <span id="quiz-progress-percent" class="text-xs font-semibold text-slate-500">20%</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-6">
+                    <div id="quiz-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 20%"></div>
+                  </div>
+
+                  <h3 id="quiz-question-text" class="font-display text-lg sm:text-xl font-bold text-slate-900 mb-5 leading-snug">
+                    <!-- Injected by JS -->
+                  </h3>
+
+                  <div id="quiz-options" class="space-y-3">
+                    <!-- Option cards injected by JS -->
+                  </div>
+
+                  <!-- Controls -->
+                  <div class="mt-7 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <button id="quiz-prev-btn" onclick="prevQuizQuestion()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                      ← Quay lại
+                    </button>
+                    <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                      Câu tiếp theo →
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Quiz Result State (Hidden initially) -->
+                <div id="quiz-result" class="hidden space-y-5 animate-fade-in">
+                  <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                      ✓ Hoàn thành 5/5 câu hỏi
+                    </span>
+                    <button onclick="resetQuiz()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline underline-offset-2">
+                      Làm lại bài test
+                    </button>
+                  </div>
+
+                  <div class="p-5 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-200/80 space-y-2">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Nhóm định hướng nổi bật của bạn</div>
+                    <h3 id="result-title" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900"></h3>
+                    <p id="result-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <div class="text-xs font-bold text-slate-900 uppercase tracking-wide mb-2">Vị trí thực tập gợi ý</div>
+                      <ul id="result-roles" class="space-y-1.5 text-sm text-slate-600"></ul>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <div class="text-xs font-bold text-slate-900 uppercase tracking-wide mb-2">Kỹ năng cần chuẩn hóa</div>
+                      <ul id="result-skills" class="space-y-1.5 text-sm text-slate-600"></ul>
+                    </div>
+                  </div>
+
+                  <div class="pt-2 flex flex-wrap items-center gap-3">
+                    <button onclick="openSkillPassportModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                      Xem mẫu Skill Passport cho lộ trình này
+                    </button>
+                    <button onclick="resetQuiz()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+                      Thử lại
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SECTION 3: GIẢI PHÁP (3 ROLES + 5-STEP VALUE CHAIN + HONEST KPIS)   -->
+      <!-- =================================================================== -->
+      <section id="giai-phap" class="scroll-section py-16 lg:py-24 bg-slate-50 border-t border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+          
+          <!-- Part A: 3 Role Cards (Synced with Section 5) -->
+          <div>
+            <div class="text-center max-w-3xl mx-auto mb-10">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Hệ sinh thái 3 bên</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+                Giải pháp đồng bộ cho từng vai trò
+              </h2>
+              <p class="text-slate-600 text-sm sm:text-base mt-2.5">
+                Chọn vai trò của bạn để xem chi tiết không gian làm việc và cách EduFlow giải quyết bài toán kết nối.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <!-- Role 1: Nhà trường -->
+              <div onclick="syncRoleAndScroll('school')" class="cursor-pointer group bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4 group-hover:bg-indigo-600 group-hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" /></svg>
+                  </div>
+                  <h3 class="font-display text-lg font-bold text-slate-900 mb-2">Nhà trường & Khoa</h3>
+                  <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                    Số hóa hồ sơ hợp tác MOU/MOA, kiểm duyệt tin tuyển dụng, xác thực năng lực sinh viên và tổng hợp báo cáo đối ngoại tự động.
+                  </p>
+                </div>
+                <div class="text-xs font-semibold text-indigo-600 inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                  <span>Xem giao diện Nhà trường</span>
+                  <span>→</span>
+                </div>
+              </div>
+
+              <!-- Role 2: Doanh nghiệp -->
+              <div onclick="syncRoleAndScroll('company')" class="cursor-pointer group bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" /></svg>
+                  </div>
+                  <h3 class="font-display text-lg font-bold text-slate-900 mb-2">Doanh nghiệp</h3>
+                  <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                    Tiếp cận nguồn ứng viên có minh chứng năng lực rõ ràng, phối hợp tổ chức workshop/tuyển dụng trực tiếp với các Khoa và đánh giá thực tập chuẩn hóa.
+                  </p>
+                </div>
+                <div class="text-xs font-semibold text-blue-600 inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                  <span>Xem giao diện Doanh nghiệp</span>
+                  <span>→</span>
+                </div>
+              </div>
+
+              <!-- Role 3: Sinh viên -->
+              <div onclick="syncRoleAndScroll('student')" class="cursor-pointer group bg-white rounded-2xl border border-slate-200 hover:border-emerald-400 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" /></svg>
+                  </div>
+                  <h3 class="font-display text-lg font-bold text-slate-900 mb-2">Sinh viên</h3>
+                  <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                    Định hướng nghề nghiệp sớm, tích lũy minh chứng hoạt động/dự án vào Skill Passport và ứng tuyển thực tập đã được Nhà trường kiểm duyệt.
+                  </p>
+                </div>
+                <div class="text-xs font-semibold text-emerald-600 inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                  <span>Xem giao diện Sinh viên</span>
+                  <span>→</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Part B: Connected Value Chain (Step 03 = Focal Point: CHUẨN HÓA) -->
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm">
+            <div class="text-center max-w-3xl mx-auto mb-10">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Kiến trúc vận hành</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+                Chuỗi giá trị kết nối khép kín
+              </h2>
+              <p class="text-slate-600 text-sm sm:text-base mt-2">
+                Lấy <strong class="text-indigo-700">Chuẩn hóa dữ liệu & Năng lực</strong> làm trục trọng tâm để mọi tương tác giữa Nhà trường, Doanh nghiệp và Sinh viên đều minh bạch và đo lường được.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-stretch">
+              <!-- Step 01 -->
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col">
+                <div class="text-xs font-extrabold text-slate-400 mb-2">01</div>
+                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Hợp tác & Hồ sơ</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Số hóa thỏa thuận MOU/MOA, đầu mối liên hệ và lịch sử hợp tác giữa Khoa với doanh nghiệp.
+                </p>
+              </div>
+
+              <!-- Step 02 -->
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col">
+                <div class="text-xs font-extrabold text-slate-400 mb-2">02</div>
+                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Kết nối & Sự kiện</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Tổ chức hội thảo nghề nghiệp, company tour, mentoring và ghi nhận tham gia tự động.
+                </p>
+              </div>
+
+              <!-- Step 03: HIGHLIGHTED FOCAL POINT -> CHUẨN HÓA -->
+              <div class="rounded-2xl border-2 border-indigo-600 bg-gradient-to-b from-indigo-600 to-indigo-700 text-white p-5 shadow-xl shadow-indigo-600/20 flex flex-col relative md:-my-2 justify-center">
+                <div class="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-white/15 text-indigo-100 text-[11px] font-bold mb-3 border border-white/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+                  <span>Trọng tâm • Chuẩn hóa</span>
+                </div>
+                <div class="text-xs font-extrabold text-indigo-200 mb-1">03</div>
+                <h3 class="font-display font-extrabold text-white text-base sm:text-lg mb-2 leading-snug">
+                  Chuẩn hóa dữ liệu & Năng lực
+                </h3>
+                <p class="text-xs text-indigo-100 leading-relaxed">
+                  Chuẩn hóa biểu mẫu hợp tác, tiêu chí đánh giá và minh chứng năng lực sinh viên theo khung thống nhất giữa Nhà trường và Doanh nghiệp.
+                </p>
+              </div>
+
+              <!-- Step 04 -->
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col">
+                <div class="text-xs font-extrabold text-slate-400 mb-2">04</div>
+                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Ghép nối cơ hội</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Đối chiếu năng lực đã chuẩn hóa với yêu cầu thực tập, việc làm để gợi ý ứng viên phù hợp.
+                </p>
+              </div>
+
+              <!-- Step 05 -->
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col">
+                <div class="text-xs font-extrabold text-slate-400 mb-2">05</div>
+                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Đồng hành & Theo dõi</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Theo dõi tiến độ thực tập, phản hồi từ doanh nghiệp và tổng hợp báo cáo chất lượng đầu ra.
+                </p>
+              </div>
+            </div>
+
+            <!-- Part C: 4 Honest Empty / Pending Pilot KPI Cards (NO FAKE NUMBERS) -->
+            <div class="mt-10 pt-8 border-t border-slate-200/80">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center">
+                  <div class="font-display text-3xl font-extrabold text-slate-400 tracking-tight">—</div>
+                  <div class="text-sm font-semibold text-slate-800 mt-2">Đơn vị trường học tham gia</div>
+                  <div class="text-[11px] font-medium text-slate-500 mt-1">Đang cập nhật số liệu thí điểm</div>
+                </div>
+                <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center">
+                  <div class="font-display text-3xl font-extrabold text-slate-400 tracking-tight">—</div>
+                  <div class="text-sm font-semibold text-slate-800 mt-2">Doanh nghiệp đối tác</div>
+                  <div class="text-[11px] font-medium text-slate-500 mt-1">Đang cập nhật số liệu thí điểm</div>
+                </div>
+                <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center">
+                  <div class="font-display text-3xl font-extrabold text-slate-400 tracking-tight">—</div>
+                  <div class="text-sm font-semibold text-slate-800 mt-2">Hồ sơ năng lực xác thực</div>
+                  <div class="text-[11px] font-medium text-slate-500 mt-1">Đang cập nhật số liệu thí điểm</div>
+                </div>
+                <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center">
+                  <div class="font-display text-3xl font-extrabold text-slate-400 tracking-tight">—</div>
+                  <div class="text-sm font-semibold text-slate-800 mt-2">Cơ hội thực tập & việc làm</div>
+                  <div class="text-[11px] font-medium text-slate-500 mt-1">Đang cập nhật số liệu thí điểm</div>
+                </div>
+              </div>
+              <p class="text-center text-xs text-slate-500 mt-4">
+                * Minh bạch dữ liệu: Các chỉ số chính thức có kiểm chứng sẽ được công bố sau khi hoàn tất giai đoạn triển khai thí điểm (Pilot).
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SECTION 4: TÍNH NĂNG CỐT LÕI & SKILL PASSPORT SHOWCASE              -->
+      <!-- =================================================================== -->
+      <section id="tinh-nang" class="scroll-section py-16 lg:py-24 bg-white border-t border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+          
+          <!-- 5 Interactive Module Tabs -->
+          <div>
+            <div class="text-center max-w-3xl mx-auto mb-10">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Kiến trúc phân hệ</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+                Chức năng cốt lõi của EduFlow
+              </h2>
+              <p class="text-slate-600 text-sm sm:text-base mt-2">
+                Thiết kế dạng module linh hoạt, đáp ứng trọn vẹn quy trình quản lý hợp tác doanh nghiệp và phát triển nghề nghiệp sinh viên.
+              </p>
+            </div>
+
+            <!-- Tab Buttons -->
+            <div class="flex flex-wrap justify-center gap-2 mb-8" id="module-tabs">
+              <button onclick="selectModuleTab(0)" class="module-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm">
+                Module 01: Hồ sơ & Hợp tác
+              </button>
+              <button onclick="selectModuleTab(1)" class="module-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                Module 02: Kết nối trực tuyến
+              </button>
+              <button onclick="selectModuleTab(2)" class="module-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                Module 03: Tuyển dụng & Sinh viên
+              </button>
+              <button onclick="selectModuleTab(3)" class="module-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                Skill Passport & Xác thực
+              </button>
+              <button onclick="selectModuleTab(4)" class="module-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                Module 04: Quản trị & Báo cáo
+              </button>
+            </div>
+
+            <!-- Tab Content Box -->
+            <div id="module-tab-content" class="bg-slate-50 rounded-3xl border border-slate-200 p-6 sm:p-8 lg:p-10">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Skill Passport Showcase -->
+          <div id="skill-passport-showcase" class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-10 lg:p-12 text-white overflow-hidden relative">
+            <div class="lg:col-span-6 space-y-5 relative z-10">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold">
+                Điểm nhấn chuẩn hóa năng lực
+              </div>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold leading-tight">
+                Skill Passport – Hồ sơ năng lực số có xác thực minh bạch
+              </h2>
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Thay vì bản CV tự khai thiếu cơ sở đối chiếu, Skill Passport chuẩn hóa toàn bộ dự án học thuật, chứng chỉ kỹ năng, giờ thực tập và đánh giá từ doanh nghiệp kèm mã QR xác thực tức thì.
+              </p>
+              <ul class="space-y-2.5 text-sm text-slate-200">
+                <li class="flex items-center gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs font-bold">✓</span>
+                  <span>Xác thực chéo bởi Khoa chuyên môn & Doanh nghiệp hướng dẫn</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs font-bold">✓</span>
+                  <span>Chia sẻ nhanh qua liên kết hoặc quét mã QR trên hồ sơ ứng tuyển</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs font-bold">✓</span>
+                  <span>Cập nhật liên tục theo tiến trình học tập từ năm nhất đến khi tốt nghiệp</span>
+                </li>
+              </ul>
+              <div class="pt-2 flex flex-wrap gap-3">
+                <button onclick="openSkillPassportModal()" class="px-5 py-3 rounded-xl bg-white text-slate-900 hover:bg-indigo-50 font-semibold text-sm transition shadow-md">
+                  Mở xem chi tiết & Mã QR
+                </button>
+              </div>
+            </div>
+
+            <!-- Mockup Card -->
+            <div class="lg:col-span-6 relative z-10">
+              <div class="bg-white text-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200/80 space-y-5">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 font-display font-extrabold text-lg flex items-center justify-center">
+                      MA
+                    </div>
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h3 class="font-display font-bold text-base text-slate-900">Nguyễn Minh Anh</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">Mẫu minh họa</span>
+                      </div>
+                      <p class="text-xs text-slate-500">Sinh viên năm 3 • Hệ thống Thông tin Quản lý</p>
+                    </div>
+                  </div>
+                  <!-- Inline SVG QR Code -->
+                  <button onclick="openSkillPassportModal()" title="Phóng to mã QR" class="p-1.5 rounded-lg border border-slate-200 hover:border-indigo-400 transition shrink-0">
+                    <svg class="w-12 h-12 text-slate-800" viewBox="0 0 36 36" fill="currentColor">
+                      <path d="M2 2h10v10H2V2zm2 2v6h6V4H4zm2 2h2v2H6V6zm18-4h10v10H24V2zm2 2v6h6V4h-6zm2 2h2v2h-2V6zM2 24h10v10H2V24zm2 2v6h6v-6H4zm2 2h2v2H6v-2zm8-20h2v4h-2V8zm4 0h4v2h-4V8zm-4 6h6v2h-6v-2zm2 4h4v4h-4v-4zm6-4h4v2h-4v-2zm-2 6h2v4h-2v-4zm4 0h4v2h-4v-2zm2 4h4v4h-4v-4zm-6 4h4v2h-4v-2zm-8-6h4v2h-4v-2zm2 4h2v6h-2v-6zm4 4h2v2h-2v-2z"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[11px] text-slate-500">Mã định danh hồ sơ</div>
+                    <div class="text-xs font-bold text-slate-900 mt-0.5">EF-SP-DEMO-01</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[11px] text-slate-500">Trạng thái xác thực</div>
+                    <div class="text-xs font-bold text-emerald-600 mt-0.5">✓ Đã chuẩn hóa theo khung</div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="text-xs font-bold text-slate-700 mb-2">Năng lực & Minh chứng tiêu biểu</div>
+                  <div class="flex flex-wrap gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">Phân tích dữ liệu SQL</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">Business Analysis</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">Dự án thực tế cùng DN</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Tiếng Anh giao tiếp</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SECTION 5: GIAO DIỆN RIÊNG CHO TỪNG ĐỐI TƯỢNG                       -->
+      <!-- =================================================================== -->
+      <section id="doi-tuong" class="scroll-section py-16 lg:py-24 bg-slate-50 border-t border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-3xl mx-auto mb-10">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Không gian làm việc chuyên biệt</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+              Giao diện riêng cho từng đối tượng sử dụng
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base mt-2">
+              Chuyển đổi giữa 3 vai trò bên dưới để xem trước giao diện làm việc và trải nghiệm trực tiếp bản Dashboard tương tác.
+            </p>
+          </div>
+
+          <!-- 3 Synced Role Tabs -->
+          <div class="flex justify-center mb-8">
+            <div class="inline-flex p-1.5 rounded-2xl bg-white border border-slate-200 shadow-sm gap-1">
+              <button onclick="setRolePreview('school')" data-role-tab="school" class="role-preview-tab px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm">
+                🏛️ Nhà trường
+              </button>
+              <button onclick="setRolePreview('company')" data-role-tab="company" class="role-preview-tab px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+                🏢 Doanh nghiệp
+              </button>
+              <button onclick="setRolePreview('student')" data-role-tab="student" class="role-preview-tab px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+                🎓 Sinh viên
+              </button>
+            </div>
+          </div>
+
+          <!-- Role Preview Container -->
+          <div id="role-preview-container" class="bg-white rounded-3xl border border-slate-200 shadow-lg shadow-slate-200/50 p-6 sm:p-8 lg:p-10">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 6: GIỚI THIỆU & FOOTER                                      -->
+    <!-- =================================================================== -->
+    <footer id="gioi-thieu" class="scroll-section bg-slate-900 text-slate-300 border-t border-slate-800 pt-16 pb-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-slate-800">
+          
+          <!-- Col 1: Brand & Mission -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white font-display font-extrabold text-lg">F</div>
+              <span class="font-display font-extrabold text-xl text-white">EduFlow</span>
+            </div>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Nền tảng kết nối số B2B2C giúp chuẩn hóa dữ liệu hợp tác giữa Nhà trường – Doanh nghiệp và minh bạch hóa năng lực sinh viên trên một hệ thống thống nhất.
+            </p>
+            <div class="text-xs text-slate-500">
+              Email liên hệ: contact@eduflow.vn • Hà Nội, Việt Nam
+            </div>
+          </div>
+
+          <!-- Col 2: Vai trò -->
+          <div class="lg:col-span-2 space-y-3">
+            <h4 class="text-sm font-bold text-white uppercase tracking-wider">Đối tượng</h4>
+            <ul class="space-y-2 text-sm text-slate-400">
+              <li><a href="#doi-tuong" onclick="setRolePreview('school')" class="hover:text-white transition">Nhà trường & Khoa</a></li>
+              <li><a href="#doi-tuong" onclick="setRolePreview('company')" class="hover:text-white transition">Doanh nghiệp đối tác</a></li>
+              <li><a href="#doi-tuong" onclick="setRolePreview('student')" class="hover:text-white transition">Sinh viên</a></li>
+              <li><a href="#dinh-huong" class="hover:text-white transition">Trắc nghiệm định hướng</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 3: Phân hệ -->
+          <div class="lg:col-span-2 space-y-3">
+            <h4 class="text-sm font-bold text-white uppercase tracking-wider">Phân hệ</h4>
+            <ul class="space-y-2 text-sm text-slate-400">
+              <li><a href="#tinh-nang" onclick="selectModuleTab(0)" class="hover:text-white transition">Hồ sơ & Hợp tác</a></li>
+              <li><a href="#tinh-nang" onclick="selectModuleTab(1)" class="hover:text-white transition">Kết nối trực tuyến</a></li>
+              <li><a href="#tinh-nang" onclick="selectModuleTab(2)" class="hover:text-white transition">Tuyển dụng & Thực tập</a></li>
+              <li><a href="#tinh-nang" onclick="selectModuleTab(3)" class="hover:text-white transition">Skill Passport</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 4: Consultation Form -->
+          <div class="lg:col-span-4">
+            <div class="bg-slate-800/70 rounded-2xl p-5 border border-slate-700/80">
+              <h4 class="text-sm font-bold text-white mb-1">Đăng ký tư vấn & trải nghiệm thí điểm</h4>
+              <p class="text-xs text-slate-400 mb-4">Để lại thông tin, đội ngũ EduFlow sẽ liên hệ giới thiệu giải pháp phù hợp.</p>
+              <form id="contact-form" onsubmit="handleContactSubmit(event)" class="space-y-3">
+                <input type="text" id="contact-name" required placeholder="Họ và tên / Đơn vị *" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input type="email" id="contact-email" required placeholder="Email liên hệ *" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+                  <select id="contact-role" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                    <option value="Nhà trường / Khoa">Nhà trường / Khoa</option>
+                    <option value="Doanh nghiệp">Doanh nghiệp</option>
+                    <option value="Sinh viên">Sinh viên</option>
+                  </select>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition shadow-sm">
+                  Gửi đăng ký
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div>© 2026 EduFlow. Bản mẫu tương tác (Interactive Prototype).</div>
+          <div class="flex items-center gap-4">
+            <span>Chuẩn hóa • Minh bạch • Kết nối</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- POST-LOGIN INTERACTIVE 3-ROLE DASHBOARD VIEW                          -->
+  <!-- ===================================================================== -->
+  <div id="dashboard-view" class="hidden min-h-screen bg-slate-100 flex flex-col lg:flex-row">
+    
+    <!-- Sidebar -->
+    <aside class="w-full lg:w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-display font-extrabold flex items-center justify-center">F</div>
+          <span class="font-display font-bold text-white text-base">EduFlow Portal</span>
+        </div>
+        <span id="dash-role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">Nhà trường</span>
+      </div>
+
+      <nav id="dash-sidebar-nav" class="p-4 space-y-1 flex-1">
+        <!-- Rendered by JS based on role -->
+      </nav>
+
+      <div class="p-4 border-t border-slate-800">
+        <button onclick="exitDashboard()" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+          <span>← Quay lại Landing Page</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Topbar -->
+      <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 id="dash-page-title" class="font-display font-bold text-slate-900 text-base sm:text-lg truncate">Tổng quan</h2>
+          <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">Dữ liệu mô phỏng</span>
+        </div>
+
+        <!-- Role Switcher -->
+        <div class="flex items-center gap-2">
+          <span class="hidden md:inline text-xs text-slate-500 font-medium">Chuyển vai trò:</span>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button onclick="switchDashboardRole('school')" data-dash-role="school" class="dash-role-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm">Nhà trường</button>
+            <button onclick="switchDashboardRole('company')" data-dash-role="company" class="dash-role-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Doanh nghiệp</button>
+            <button onclick="switchDashboardRole('student')" data-dash-role="student" class="dash-role-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Sinh viên</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Content -->
+      <main id="dash-main-content" class="p-4 sm:p-6 lg:p-8 flex-1 overflow-y-auto">
+        <!-- Rendered by JS -->
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIN MODAL                                                           -->
+  <!-- ===================================================================== -->
+  <div id="login-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 animate-fade-in">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-display font-extrabold flex items-center justify-center">F</div>
+          <div>
+            <h3 class="font-display font-bold text-slate-900 text-lg leading-tight">Đăng nhập EduFlow</h3>
+            <p class="text-xs text-slate-500">Chọn trải nghiệm nhanh hoặc đăng nhập tài khoản</p>
+          </div>
+        </div>
+        <button onclick="closeLoginModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+
+      <!-- 1-Click Demo Role Buttons -->
+      <div class="space-y-2 mb-5">
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Trải nghiệm nhanh (1-Click Demo)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="enterDashboard('school')" class="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition text-center">
+            🏛️ Nhà trường
+          </button>
+          <button onclick="enterDashboard('company')" class="p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-bold transition text-center">
+            🏢 Doanh nghiệp
+          </button>
+          <button onclick="enterDashboard('student')" class="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition text-center">
+            🎓 Sinh viên
+          </button>
+        </div>
+      </div>
+
+      <div class="relative my-5">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+        <div class="relative flex justify-center text-xs"><span class="bg-white px-2 text-slate-400">hoặc đăng nhập bằng email</span></div>
+      </div>
+
+      <form onsubmit="handleLoginForm(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+          <input type="email" required value="demo@eduflow.vn" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu</label>
+          <input type="password" required value="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          Đăng nhập vào cổng thông tin
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SKILL PASSPORT MODAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="passport-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Hồ sơ năng lực mẫu</span>
+          <h3 class="font-display font-bold text-slate-900 text-lg">EduFlow Skill Passport</h3>
+        </div>
+        <button onclick="closeSkillPassportModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center gap-5 bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-4">
+        <div class="bg-white p-3 rounded-xl border border-slate-200 shrink-0">
+          <svg class="w-24 h-24 text-slate-900" viewBox="0 0 36 36" fill="currentColor">
+            <path d="M2 2h10v10H2V2zm2 2v6h6V4H4zm2 2h2v2H6V6zm18-4h10v10H24V2zm2 2v6h6V4h-6zm2 2h2v2h-2V6zM2 24h10v10H2V24zm2 2v6h6v-6H4zm2 2h2v2H6v-2zm8-20h2v4h-2V8zm4 0h4v2h-4V8zm-4 6h6v2h-6v-2zm2 4h4v4h-4v-4zm6-4h4v2h-4v-2zm-2 6h2v4h-2v-4zm4 0h4v2h-4v-2zm2 4h4v4h-4v-4zm-6 4h4v2h-4v-2zm-8-6h4v2h-4v-2zm2 4h2v6h-2v-6zm4 4h2v2h-2v-2z"/>
+          </svg>
+        </div>
+        <div class="space-y-1.5 text-center sm:text-left">
+          <div class="font-bold text-slate-900">Nguyễn Minh Anh (Mẫu)</div>
+          <div class="text-xs text-slate-600">Hệ thống Thông tin Quản lý • Năm 3</div>
+          <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
+            ✓ Minh chứng chuẩn hóa
+          </div>
+          <p class="text-[11px] text-slate-500 pt-1">Doanh nghiệp quét mã QR để xem nhanh lịch sử dự án, điểm kỹ năng và xác nhận từ Khoa.</p>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-xs text-slate-700 mb-5">
+        <div class="flex justify-between py-1.5 border-b border-slate-100">
+          <span class="text-slate-500">Dự án chuẩn hóa:</span>
+          <span class="font-semibold">Phân tích dữ liệu bán lẻ (Có xác nhận Khoa)</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-100">
+          <span class="text-slate-500">Kỹ năng cốt lõi:</span>
+          <span class="font-semibold">SQL, Power BI, Business Analysis</span>
+        </div>
+        <div class="flex justify-between py-1.5">
+          <span class="text-slate-500">Mục tiêu thực tập:</span>
+          <span class="font-semibold">Business Analyst / Data Analyst Intern</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2.5">
+        <button onclick="copyPassportLink()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          Sao chép liên kết mẫu
+        </button>
+        <button onclick="closeSkillPassportModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC                                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. HEADER SCROLL-SPY (Highlights ONLY the section currently in view)
+    // =========================================================================
+    const sections = document.querySelectorAll('.scroll-section');
+    const desktopNavLinks = document.querySelectorAll('#desktop-nav .nav-link');
+    const mobileNavLinks = document.querySelectorAll('#mobile-menu .mobile-nav-link');
+
+    function updateActiveNav() {
+      const landingView = document.getElementById('landing-view');
+      if (landingView.classList.contains('hidden')) return;
+
+      const scrollPos = window.scrollY;
+      const headerHeight = 84;
+      let currentSectionId = 'trang-chu';
+
+      // If near the very bottom of the page, highlight the last section (#gioi-thieu)
+      if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 40) {
+        currentSectionId = 'gioi-thieu';
+      } else {
+        sections.forEach(sec => {
+          const top = sec.offsetTop - headerHeight - 40;
+          const bottom = top + sec.offsetHeight;
+          if (scrollPos >= top && scrollPos < bottom) {
+            currentSectionId = sec.id;
+          }
+        });
+      }
+
+      // Update Desktop Nav (Strictly ONE active)
+      desktopNavLinks.forEach(link => {
+        if (link.dataset.section === currentSectionId) {
+          link.classList.add('nav-active');
+        } else {
+          link.classList.remove('nav-active');
+        }
+      });
+
+      // Update Mobile Nav
+      mobileNavLinks.forEach(link => {
+        if (link.dataset.section === currentSectionId) {
+          link.classList.add('text-indigo-600', 'bg-indigo-50');
+          link.classList.remove('text-slate-600');
+        } else {
+          link.classList.remove('text-indigo-600', 'bg-indigo-50');
+          link.classList.add('text-slate-600');
+        }
+      });
+    }
+
+    let scrollTicking = false;
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) {
+        window.requestAnimationFrame(() => {
+          updateActiveNav();
+          scrollTicking = false;
+        });
+        scrollTicking = true;
+      }
+    });
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    }
+    function closeMobileMenu() {
+      document.getElementById('mobile-menu').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 2. HERO INTERACTIVE ASSISTANT CARD
+    // =========================================================================
+    const assistantTopics = {
+      student: {
+        text: 'Bạn có thể làm bài trắc nghiệm nhanh <strong>5 câu hỏi</strong> ngay bên dưới để nhận gợi ý nhóm ngành phù hợp, sau đó xây dựng <strong>Skill Passport</strong> có xác thực từ Khoa & Doanh nghiệp.',
+        btnText: 'Làm bài trắc nghiệm 5 câu ngay',
+        href: '#dinh-huong',
+        action: null
+      },
+      school: {
+        text: 'EduFlow giúp Nhà trường & Khoa <strong>chuẩn hóa toàn bộ hồ sơ MOU/MOA</strong>, kiểm duyệt tin tuyển dụng tập trung và xuất báo cáo hợp tác doanh nghiệp nhanh chóng.',
+        btnText: 'Xem không gian Nhà trường',
+        href: '#doi-tuong',
+        action: () => setRolePreview('school')
+      },
+      company: {
+        text: 'Doanh nghiệp dễ dàng tiếp cận ứng viên đã có <strong>minh chứng năng lực chuẩn hóa</strong>, đồng tổ chức sự kiện với Khoa và theo dõi đánh giá thực tập minh bạch.',
+        btnText: 'Xem không gian Doanh nghiệp',
+        href: '#doi-tuong',
+        action: () => setRolePreview('company')
+      },
+      passport: {
+        text: '<strong>Skill Passport</strong> là hộ chiếu năng lực số tích hợp mã QR, giúp sinh viên chứng minh kỹ năng thực tế với nhà tuyển dụng chỉ bằng 1 lần quét.',
+        btnText: 'Mở xem Skill Passport mẫu',
+        href: '#tinh-nang',
+        action: () => openSkillPassportModal()
+      }
+    };
+
+    function selectAssistantTopic(topicKey) {
+      const data = assistantTopics[topicKey];
+      document.querySelectorAll('.assistant-chip').forEach(btn => {
+        if (btn.dataset.topic === topicKey) {
+          btn.className = 'assistant-chip text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-indigo-50 border-indigo-500 text-indigo-700';
+        } else {
+          btn.className = 'assistant-chip text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-slate-50';
+        }
+      });
+
+      document.getElementById('assistant-response-text').innerHTML = data.text;
+      const actionBtn = document.getElementById('assistant-action-btn');
+      actionBtn.querySelector('span').textContent = data.btnText;
+      actionBtn.setAttribute('href', data.href);
+      actionBtn.onclick = (e) => {
+        if (data.action) {
+          if (topicKey === 'passport') e.preventDefault();
+          data.action();
+        }
+      };
+    }
+
+    // =========================================================================
+    // 3. SECTION 2: 5-QUESTION CAREER ORIENTATION QUIZ
+    // =========================================================================
+    const quizQuestions = [
+      {
+        q: 'Khi tham gia một dự án nhóm ở trường, bạn thường hứng thú nhất với vai trò nào?',
+        options: [
+          { label: 'A', text: 'Phân tích số liệu, xây dựng công cụ hoặc giải quyết bài toán kỹ thuật', track: 'tech' },
+          { label: 'B', text: 'Lập kế hoạch truyền thông, thuyết trình và kết nối mọi người', track: 'biz' },
+          { label: 'C', text: 'Quản lý tiến độ, ngân sách và tối ưu quy trình làm việc', track: 'ops' },
+          { label: 'D', text: 'Thiết kế giao diện, hình ảnh và sáng tạo ý tưởng mới mẻ', track: 'creative' }
+        ]
+      },
+      {
+        q: 'Bạn thích học hỏi kỹ năng mới theo cách nào nhất?',
+        options: [
+          { label: 'A', text: 'Tự thực hành code, xử lý bảng dữ liệu hoặc thử nghiệm hệ thống', track: 'tech' },
+          { label: 'B', text: 'Thảo luận tình huống kinh doanh thực tế và nghiên cứu thị trường', track: 'biz' },
+          { label: 'C', text: 'Đọc quy trình chuẩn, phân tích cấu trúc và lập checklist chi tiết', track: 'ops' },
+          { label: 'D', text: 'Xem sản phẩm trực quan, phác thảo ý tưởng và tự tay thiết kế', track: 'creative' }
+        ]
+      },
+      {
+        q: 'Nếu được thực tập 3 tháng tại doanh nghiệp, bạn mong muốn môi trường làm việc như thế nào?',
+        options: [
+          { label: 'A', text: 'Tập trung chuyên sâu vào sản phẩm số, dữ liệu và công nghệ', track: 'tech' },
+          { label: 'B', text: 'Năng động, thường xuyên gặp gỡ khách hàng và đối tác', track: 'biz' },
+          { label: 'C', text: 'Rõ ràng, có quy trình chuẩn hóa và chỉ số đo lường cụ thể', track: 'ops' },
+          { label: 'D', text: 'Cởi mở, khuyến khích thử nghiệm ý tưởng và tư duy thẩm mỹ', track: 'creative' }
+        ]
+      },
+      {
+        q: 'Điểm mạnh nổi bật nhất mà bạn bè thường nhận xét về bạn là gì?',
+        options: [
+          { label: 'A', text: 'Tư duy logic, cẩn trọng và thích tìm nguyên nhân gốc rễ', track: 'tech' },
+          { label: 'B', text: 'Giao tiếp tự tin, thuyết phục tốt và nhạy bén với xu hướng', track: 'biz' },
+          { label: 'C', text: 'Đáng tin cậy, ngăn nắp và kiểm soát chi tiết rất tốt', track: 'ops' },
+          { label: 'D', text: 'Giàu trí tưởng tượng, có gu thẩm mỹ và kể chuyện cuốn hút', track: 'creative' }
+        ]
+      },
+      {
+        q: 'Bạn muốn chứng minh điều gì đầu tiên trên Skill Passport của mình?',
+        options: [
+          { label: 'A', text: 'Dự án phân tích dữ liệu, phần mềm hoặc tự động hóa', track: 'tech' },
+          { label: 'B', text: 'Chiến dịch marketing, hoạt động câu lạc bộ hoặc dự án kinh doanh', track: 'biz' },
+          { label: 'C', text: 'Kinh nghiệm điều phối dự án, phân tích tài chính hoặc vận hành', track: 'ops' },
+          { label: 'D', text: 'Portfolio thiết kế UI/UX, nội dung đa phương tiện hoặc thương hiệu', track: 'creative' }
+        ]
+      }
+    ];
+
+    const careerResults = {
+      tech: {
+        title: 'Công nghệ, Dữ liệu & Phân tích Hệ thống',
+        desc: 'Bạn có tư duy logic sắc bén và phù hợp với các vị trí giải quyết bài toán bằng dữ liệu, phần mềm hoặc chuyển đổi số.',
+        roles: ['Data Analyst Intern', 'Business Analyst (BA)', 'Software / Web Developer Intern'],
+        skills: ['SQL & Phân tích dữ liệu', 'Tư duy hệ thống & Quy trình', 'Xây dựng dự án thực tế trên GitHub']
+      },
+      biz: {
+        title: 'Kinh doanh, Marketing & Phát triển Thị trường',
+        desc: 'Bạn năng động, nhạy bén với nhu cầu con người và có thế mạnh trong việc tạo giá trị thương mại, kết nối đối tác.',
+        roles: ['Digital Marketing Intern', 'Business Development (BD)', 'Account / Partnership Executive'],
+        skills: ['Nghiên cứu thị trường & Khách hàng', 'Kỹ năng thuyết trình & Đàm phán', 'Đo lường hiệu quả chiến dịch']
+      },
+      ops: {
+        title: 'Tài chính, Vận hành & Quản trị Quy trình',
+        desc: 'Bạn đề cao tính chuẩn xác, cấu trúc rõ ràng và rất phù hợp với các vai trò đảm bảo hiệu suất, quản trị nguồn lực.',
+        roles: ['Operations / Supply Chain Intern', 'Financial Analyst Intern', 'Project Coordinator'],
+        skills: ['Quản trị dự án & Lập kế hoạch', 'Excel nâng cao & Báo cáo quản trị', 'Chuẩn hóa quy trình vận hành']
+      },
+      creative: {
+        title: 'Thiết kế Sản phẩm & Truyền thông Sáng tạo',
+        desc: 'Bạn có tư duy thẩm mỹ tốt, khả năng truyền tải thông điệp trực quan và phù hợp với các vai trò kiến tạo trải nghiệm người dùng.',
+        roles: ['UI/UX Design Intern', 'Content & Brand Creative', 'Graphic / Multimedia Designer'],
+        skills: ['Figma & Tư duy thiết kế (Design Thinking)', 'Xây dựng Portfolio chuẩn hóa', 'Kỹ năng kể chuyện thương hiệu']
+      }
+    };
+
+    let currentQuizIdx = 0;
+    let quizAnswers = new Array(quizQuestions.length).fill(null);
+
+    function renderQuiz() {
+      const qObj = quizQuestions[currentQuizIdx];
+      const stepNum = currentQuizIdx + 1;
+      const percent = Math.round((stepNum / quizQuestions.length) * 100);
+
+      document.getElementById('quiz-step-label').textContent = `Câu ${stepNum} / ${quizQuestions.length}`;
+      document.getElementById('quiz-progress-percent').textContent = `${percent}%`;
+      document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+      document.getElementById('quiz-question-text').textContent = qObj.q;
+
+      const optionsEl = document.getElementById('quiz-options');
+      optionsEl.innerHTML = qObj.options.map((opt, idx) => {
+        const isSelected = quizAnswers[currentQuizIdx] === opt.track;
+        return `
+          <button onclick="selectQuizOption('${opt.track}')" class="w-full text-left p-4 rounded-xl border transition flex items-start gap-3.5 ${
+            isSelected
+              ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600'
+              : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50'
+          }">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+              isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+            }">${opt.label}</span>
+            <span class="text-sm font-medium ${isSelected ? 'text-indigo-950' : 'text-slate-700'} pt-0.5">${opt.text}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('quiz-prev-btn').disabled = currentQuizIdx === 0;
+      const nextBtn = document.getElementById('quiz-next-btn');
+      nextBtn.disabled = quizAnswers[currentQuizIdx] === null;
+      nextBtn.textContent = currentQuizIdx === quizQuestions.length - 1 ? 'Xem kết quả định hướng ✓' : 'Câu tiếp theo →';
+    }
+
+    function selectQuizOption(track) {
+      quizAnswers[currentQuizIdx] = track;
+      renderQuiz();
+    }
+
+    function prevQuizQuestion() {
+      if (currentQuizIdx > 0) {
+        currentQuizIdx--;
+        renderQuiz();
+      }
+    }
+
+    function nextQuizQuestion() {
+      if (quizAnswers[currentQuizIdx] === null) return;
+      if (currentQuizIdx < quizQuestions.length - 1) {
+        currentQuizIdx++;
+        renderQuiz();
+      } else {
+        showQuizResult();
+      }
+    }
+
+    function showQuizResult() {
+      const counts = { tech: 0, biz: 0, ops: 0, creative: 0 };
+      quizAnswers.forEach(t => { if (t) counts[t]++; });
+      const topTrack = Object.keys(counts).reduce((a, b) => counts[a] >= counts[b] ? a : b);
+      const res = careerResults[topTrack];
+
+      document.getElementById('result-title').textContent = res.title;
+      document.getElementById('result-desc').textContent = res.desc;
+      document.getElementById('result-roles').innerHTML = res.roles.map(r => `<li>• ${r}</li>`).join('');
+      document.getElementById('result-skills').innerHTML = res.skills.map(s => `<li>• ${s}</li>`).join('');
+
+      document.getElementById('quiz-container').classList.add('hidden');
+      document.getElementById('quiz-result').classList.remove('hidden');
+    }
+
+    function resetQuiz() {
+      currentQuizIdx = 0;
+      quizAnswers = new Array(quizQuestions.length).fill(null);
+      document.getElementById('quiz-result').classList.add('hidden');
+      document.getElementById('quiz-container').classList.remove('hidden');
+      renderQuiz();
+    }
+
+    // =========================================================================
+    // 4. SECTION 4: 5 CORE MODULE TABS
+    // =========================================================================
+    const modulesData = [
+      {
+        badge: 'Module 01',
+        title: 'Quản lý Hồ sơ & Dữ liệu Hợp tác',
+        desc: 'Tập trung toàn bộ thông tin doanh nghiệp đối tác, thỏa thuận MOU/MOA và lịch sử triển khai theo biểu mẫu chuẩn hóa.',
+        bullets: [
+          'Lưu trữ và cảnh báo thời hạn gia hạn MOU/MOA tự động.',
+          'Phân loại đối tác theo lĩnh vực, mức độ hợp tác và đầu mối phụ trách.',
+          'Tra cứu nhanh lịch sử tiếp nhận sinh viên thực tập qua từng học kỳ.'
+        ],
+        previewTitle: 'Danh mục Hợp tác Chuẩn hóa',
+        previewRows: [
+          ['Biểu mẫu MOU/MOA', 'Chuẩn hóa trường thông tin'],
+          ['Lịch sử tiếp nhận SV', 'Cập nhật theo học kỳ'],
+          ['Cảnh báo gia hạn', 'Tự động trước 30 ngày']
+        ]
+      },
+      {
+        badge: 'Module 02',
+        title: 'Kết nối & Làm việc Trực tuyến',
+        desc: 'Tổ chức hội thảo chuyên đề, chương trình mentoring và trao đổi công việc trực tiếp giữa Khoa với đại diện doanh nghiệp.',
+        bullets: [
+          'Lên lịch workshop, company tour và mở đăng ký ngay cho sinh viên.',
+          'Điểm danh bằng mã QR, tự động ghi nhận vào lịch sử hoạt động.',
+          'Không gian trao đổi tập trung, giảm thất lạc thông tin qua email rời rạc.'
+        ],
+        previewTitle: 'Luồng tổ chức Sự kiện & Mentoring',
+        previewRows: [
+          ['Đăng ký tham dự', 'Tích hợp tài khoản sinh viên'],
+          ['Xác nhận tham gia', 'Quét mã QR tại sự kiện'],
+          ['Đồng bộ minh chứng', 'Tự động đẩy về Skill Passport']
+        ]
+      },
+      {
+        badge: 'Module 03',
+        title: 'Kết nối Tuyển dụng & Sinh viên',
+        desc: 'Cổng thực tập và việc làm được Nhà trường kiểm duyệt, giúp sinh viên tiếp cận cơ hội uy tín và doanh nghiệp sàng lọc nhanh.',
+        bullets: [
+          'Quy trình duyệt tin tuyển dụng minh bạch từ Khoa/Trung tâm hỗ trợ SV.',
+          'Gợi ý vị trí phù hợp dựa trên nhóm kỹ năng đã chuẩn hóa.',
+          'Theo dõi trạng thái ứng tuyển và kết quả phỏng vấn theo thời gian thực.'
+        ],
+        previewTitle: 'Quy trình Ghép nối Thực tập',
+        previewRows: [
+          ['Kiểm duyệt tin đăng', 'Xác nhận bởi Nhà trường'],
+          ['Nộp hồ sơ 1 chạm', 'Kèm Skill Passport xác thực'],
+          ['Đánh giá sau thực tập', 'Biểu mẫu thống nhất 2 bên']
+        ]
+      },
+      {
+        badge: 'Trọng tâm chuẩn hóa',
+        title: 'Hồ sơ Năng lực & Xác thực Skill Passport',
+        desc: 'Xây dựng hồ sơ năng lực số chuẩn hóa theo khung năng lực chung, giúp minh bạch hóa trải nghiệm thực tế của sinh viên.',
+        bullets: [
+          'Tổng hợp dự án môn học, chứng chỉ, hoạt động ngoại khóa và kỳ thực tập.',
+          'Cơ chế xác thực chéo từ Giảng viên hướng dẫn và Doanh nghiệp.',
+          'Xuất mã QR và liên kết chia sẻ chuyên nghiệp khi ứng tuyển.'
+        ],
+        previewTitle: 'Cấu trúc Skill Passport',
+        previewRows: [
+          ['Thông tin định danh', 'Đồng bộ mã sinh viên'],
+          ['Minh chứng năng lực', 'Gắn trạng thái xác thực'],
+          ['Chia sẻ nhanh', 'Mã QR & Link công khai']
+        ]
+      },
+      {
+        badge: 'Module 04',
+        title: 'Quản trị Hệ thống & Báo cáo',
+        desc: 'Cung cấp góc nhìn tổng quan cho Ban Giám hiệu và lãnh đạo Khoa về hiệu quả kết nối doanh nghiệp theo từng giai đoạn.',
+        bullets: [
+          'Phân quyền chi tiết theo vai trò: Trường, Khoa, Doanh nghiệp, Sinh viên.',
+          'Tổng hợp số liệu hợp tác, sự kiện và tỷ lệ sinh viên tham gia thực tập.',
+          'Xuất báo cáo phục vụ kiểm định chất lượng và tổng kết năm học.'
+        ],
+        previewTitle: 'Báo cáo Quản trị Đối ngoại',
+        previewRows: [
+          ['Phân quyền đa cấp', 'Trường / Khoa / Bộ môn'],
+          ['Chuẩn hóa dữ liệu đầu ra', 'Sẵn sàng xuất báo cáo'],
+          ['Nhật ký hoạt động', 'Minh bạch, dễ đối chiếu']
+        ]
+      }
+    ];
+
+    function selectModuleTab(index) {
+      const buttons = document.querySelectorAll('.module-tab-btn');
+      buttons.forEach((btn, i) => {
+        if (i === index) {
+          btn.className = 'module-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm';
+        } else {
+          btn.className = 'module-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+        }
+      });
+
+      const m = modulesData[index];
+      document.getElementById('module-tab-content').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-fade-in">
+          <div class="lg:col-span-7 space-y-4">
+            <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">${m.badge}</span>
+            <h3 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900">${m.title}</h3>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">${m.desc}</p>
+            <ul class="space-y-2.5 pt-1">
+              ${m.bullets.map(b => `
+                <li class="flex items-start gap-2.5 text-sm text-slate-700">
+                  <span class="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">✓</span>
+                  <span>${b}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+          <div class="lg:col-span-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">${m.previewTitle}</div>
+              ${m.previewRows.map(r => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                  <span class="font-semibold text-slate-800">${r[0]}</span>
+                  <span class="text-indigo-600 font-medium text-right">${r[1]}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. SECTION 5: ROLE INTERFACES PREVIEW (Synced with Section 3)
+    // =========================================================================
+    const rolePreviews = {
+      school: {
+        title: 'Cổng quản trị dành cho Nhà trường & Khoa',
+        desc: 'Quản lý tập trung danh sách doanh nghiệp đối tác, kiểm duyệt tin tuyển dụng và theo dõi chuẩn hóa năng lực sinh viên.',
+        features: ['Quản lý MOU/MOA & lịch sử hợp tác', 'Kiểm duyệt tin thực tập trước khi hiển thị', 'Xác thực minh chứng Skill Passport cho sinh viên'],
+        btnLabel: 'Mở Dashboard Nhà trường (Demo)',
+        color: 'indigo'
+      },
+      company: {
+        title: 'Không gian tuyển dụng & hợp tác Doanh nghiệp',
+        desc: 'Đăng tin thực tập trực tiếp tới đúng Khoa chuyên môn, sàng lọc hồ sơ có xác thực và phối hợp tổ chức sự kiện nghề nghiệp.',
+        features: ['Sàng lọc ứng viên theo kỹ năng chuẩn hóa', 'Xem nhanh Skill Passport có xác thực từ Khoa', 'Đánh giá kết quả thực tập trực tuyến'],
+        btnLabel: 'Mở Dashboard Doanh nghiệp (Demo)',
+        color: 'blue'
+      },
+      student: {
+        title: 'Hành trình nghề nghiệp dành cho Sinh viên',
+        desc: 'Quản lý hồ sơ năng lực cá nhân, đăng ký tham gia sự kiện doanh nghiệp và ứng tuyển thực tập minh bạch.',
+        features: ['Xây dựng & cập nhật Skill Passport cá nhân', 'Đăng ký workshop, company tour 1 chạm', 'Theo dõi tiến độ ứng tuyển & phản hồi'],
+        btnLabel: 'Mở Dashboard Sinh viên (Demo)',
+        color: 'emerald'
+      }
+    };
+
+    function setRolePreview(roleKey) {
+      document.querySelectorAll('.role-preview-tab').forEach(btn => {
+        if (btn.dataset.roleTab === roleKey) {
+          btn.className = 'role-preview-tab px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-sm';
+        } else {
+          btn.className = 'role-preview-tab px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100';
+        }
+      });
+
+      const r = rolePreviews[roleKey];
+      document.getElementById('role-preview-container').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-fade-in">
+          <div class="lg:col-span-6 space-y-4">
+            <h3 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900">${r.title}</h3>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">${r.desc}</p>
+            <ul class="space-y-2.5 pt-1">
+              ${r.features.map(f => `
+                <li class="flex items-center gap-2.5 text-sm text-slate-700">
+                  <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">✓</span>
+                  <span>${f}</span>
+                </li>
+              `).join('')}
+            </ul>
+            <div class="pt-3">
+              <button onclick="enterDashboard('${roleKey}')" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                <span>${r.btnLabel}</span>
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+          <div class="lg:col-span-6">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-500">Bản xem trước giao diện • ${roleKey === 'school' ? 'Nhà trường' : roleKey === 'company' ? 'Doanh nghiệp' : 'Sinh viên'}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                  <div class="text-[10px] text-slate-400 font-medium">Trạng thái</div>
+                  <div class="text-xs font-bold text-emerald-600 mt-1">Đang hoạt động</div>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                  <div class="text-[10px] text-slate-400 font-medium">Dữ liệu</div>
+                  <div class="text-xs font-bold text-indigo-600 mt-1">Đã chuẩn hóa</div>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+                  <div class="text-[10px] text-slate-400 font-medium">Tương tác</div>
+                  <div class="text-xs font-bold text-slate-800 mt-1">Trực tuyến</div>
+                </div>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200/80 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-slate-800">Sẵn sàng trải nghiệm trực tiếp</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">Nhấn nút bên trái để mở Dashboard tương tác đầy đủ.</div>
+                </div>
+                <button onclick="enterDashboard('${roleKey}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition">Mở ngay</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function syncRoleAndScroll(roleKey) {
+      setRolePreview(roleKey);
+      document.getElementById('doi-tuong').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 6. POST-LOGIN INTERACTIVE 3-ROLE DASHBOARD
+    // =========================================================================
+    let currentDashRole = 'school';
+    let currentDashTab = 'mou';
+
+    // Sample simulated data for interactive Dashboard
+    const mockMous = [
+      { id: 'MOU-01', partner: 'Công ty Công nghệ Alpha (Mẫu)', field: 'CNTT & Dữ liệu', status: 'Đang hiệu lực', expiry: '12/2027' },
+      { id: 'MOU-02', partner: 'Tập đoàn Tài chính Beta (Mẫu)', field: 'Tài chính - Ngân hàng', status: 'Sắp gia hạn', expiry: '03/2027' },
+      { id: 'MOU-03', partner: 'Công ty Giải pháp Số Gamma (Mẫu)', field: 'Kinh doanh số', status: 'Đang hiệu lực', expiry: '09/2028' }
+    ];
+
+    const mockJobs = [
+      { id: 1, title: 'Thực tập sinh Business Analyst', company: 'Công ty Công nghệ Alpha (Mẫu)', status: 'Chờ duyệt' },
+      { id: 2, title: 'Thực tập sinh Marketing Số', company: 'Công ty Giải pháp Số Gamma (Mẫu)', status: 'Đã duyệt' }
+    ];
+
+    const mockCandidates = [
+      { id: 1, name: 'Nguyễn Minh Anh (Mẫu)', major: 'HTTT Quản lý', passport: 'Đã xác thực', stage: 'Mời phỏng vấn' },
+      { id: 2, name: 'Trần Quốc Bảo (Mẫu)', major: 'Khoa học Dữ liệu', passport: 'Đã xác thực', stage: 'Chờ xem xét' }
+    ];
+
+    const mockEvents = [
+      { id: 1, title: 'Workshop: Chuẩn hóa CV & Skill Passport', date: '15/01/2027', registered: false },
+      { id: 2, title: 'Company Tour: Trải nghiệm quy trình dữ liệu thực tế', date: '22/01/2027', registered: true }
+    ];
+
+    function enterDashboard(role = 'school') {
+      closeLoginModal();
+      document.getElementById('landing-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      switchDashboardRole(role);
+      window.scrollTo(0, 0);
+      showToast(`Đã chuyển vào không gian ${role === 'school' ? 'Nhà trường' : role === 'company' ? 'Doanh nghiệp' : 'Sinh viên'} (Dữ liệu mô phỏng)`);
+    }
+
+    function exitDashboard() {
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('landing-view').classList.remove('hidden');
+      window.scrollTo(0, 0);
+      updateActiveNav();
+    }
+
+    function switchDashboardRole(role) {
+      currentDashRole = role;
+      currentDashTab = role === 'school' ? 'mou' : role === 'company' ? 'candidates' : 'passport';
+
+      // Update topbar buttons
+      document.querySelectorAll('.dash-role-btn').forEach(btn => {
+        if (btn.dataset.dashRole === role) {
+          btn.className = 'dash-role-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm';
+        } else {
+          btn.className = 'dash-role-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+
+      const roleNames = { school: 'Nhà trường', company: 'Doanh nghiệp', student: 'Sinh viên' };
+      document.getElementById('dash-role-badge').textContent = roleNames[role];
+
+      renderDashboardSidebar();
+      renderDashboardContent();
+    }
+
+    function renderDashboardSidebar() {
+      const menus = {
+        school: [
+          { id: 'mou', label: '📁 Hồ sơ hợp tác (MOU)' },
+          { id: 'jobs', label: '✅ Kiểm duyệt tin tuyển dụng' }
+        ],
+        company: [
+          { id: 'candidates', label: '👥 Sàng lọc ứng viên' },
+          { id: 'post', label: '📝 Đăng tin thực tập' }
+        ],
+        student: [
+          { id: 'passport', label: '🛡️ Skill Passport cá nhân' },
+          { id: 'events', label: '📅 Sự kiện & Workshop' }
+        ]
+      };
+
+      document.getElementById('dash-sidebar-nav').innerHTML = menus[currentDashRole].map(item => `
+        <button onclick="setDashTab('${item.id}')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+          currentDashTab === item.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800'
+        }">
+          ${item.label}
+        </button>
+      `).join('');
+    }
+
+    function setDashTab(tabId) {
+      currentDashTab = tabId;
+      renderDashboardSidebar();
+      renderDashboardContent();
+    }
+
+    function renderDashboardContent() {
+      const container = document.getElementById('dash-main-content');
+      const titleEl = document.getElementById('dash-page-title');
+
+      if (currentDashRole === 'school' && currentDashTab === 'mou') {
+        titleEl.textContent = 'Module 01: Quản lý Hồ sơ Hợp tác (MOU/MOA)';
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <input type="text" id="mou-search" oninput="filterMouTable()" placeholder="Tìm tên doanh nghiệp hoặc lĩnh vực..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm w-full sm:w-80 focus:outline-none focus:border-indigo-500" />
+              <span class="text-xs text-slate-500">Hiển thị dữ liệu mô phỏng chuẩn hóa</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                    <th class="py-3 px-3">Mã hồ sơ</th>
+                    <th class="py-3 px-3">Doanh nghiệp đối tác</th>
+                    <th class="py-3 px-3">Lĩnh vực</th>
+                    <th class="py-3 px-3">Trạng thái</th>
+                    <th class="py-3 px-3">Hiệu lực đến</th>
+                  </tr>
+                </thead>
+                <tbody id="mou-table-body" class="divide-y divide-slate-100">
+                  ${renderMouRows(mockMous)}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (currentDashRole === 'school' && currentDashTab === 'jobs') {
+        titleEl.textContent = 'Kiểm duyệt Tin Thực tập & Tuyển dụng';
+        container.innerHTML = `
+          <div class="space-y-3">
+            ${mockJobs.map(j => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="font-bold text-slate-900">${j.title}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">${j.company}</div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${j.status === 'Đã duyệt' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${j.status}</span>
+                  ${j.status !== 'Đã duyệt' ? `<button onclick="approveJob(${j.id})" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Phê duyệt</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (currentDashRole === 'company' && currentDashTab === 'candidates') {
+        titleEl.textContent = 'Sàng lọc Ứng viên (Kèm Skill Passport)';
+        container.innerHTML = `
+          <div class="space-y-3">
+            ${mockCandidates.map(c => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="font-bold text-slate-900">${c.name}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Chuyên ngành: ${c.major} • <span class="text-emerald-600 font-semibold">✓ ${c.passport}</span></div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <button onclick="openSkillPassportModal()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Xem Passport</button>
+                  <button onclick="toggleCandidateStage(${c.id})" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">${c.stage}</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (currentDashRole === 'company' && currentDashTab === 'post') {
+        titleEl.textContent = 'Đăng tin Thực tập mới';
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 max-w-xl">
+            <form onsubmit="handlePostJob(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Vị trí tuyển dụng *</label>
+                <input type="text" id="new-job-title" required placeholder="VD: Thực tập sinh Phân tích Dữ liệu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Khoa tiếp nhận</label>
+                <select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                  <option>Khoa Công nghệ Thông tin</option>
+                  <option>Khoa Quản trị Kinh doanh</option>
+                  <option>Khoa Tài chính - Ngân hàng</option>
+                </select>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">Gửi Khoa phê duyệt</button>
+            </form>
+          </div>
+        `;
+      } else if (currentDashRole === 'student' && currentDashTab === 'passport') {
+        titleEl.textContent = 'Skill Passport cá nhân (Dữ liệu mô phỏng)';
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 max-w-2xl space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-display font-bold text-lg text-slate-900">Nguyễn Minh Anh (Mẫu)</h3>
+                <p class="text-xs text-slate-500">Hệ thống Thông tin Quản lý • Mã SV: SV-DEMO-01</p>
+              </div>
+              <button onclick="openSkillPassportModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Xem mã QR</button>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm">
+              <div class="font-semibold text-slate-800">Kỹ năng đã chuẩn hóa:</div>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-semibold">SQL</span>
+                <span class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-semibold">Business Analysis</span>
+                <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-semibold">Dự án thực tế (Đã xác thực)</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentDashRole === 'student' && currentDashTab === 'events') {
+        titleEl.textContent = 'Sự kiện & Workshop Doanh nghiệp';
+        container.innerHTML = `
+          <div class="space-y-3">
+            ${mockEvents.map(ev => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="font-bold text-slate-900">${ev.title}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Thời gian dự kiến: ${ev.date}</div>
+                </div>
+                <button onclick="toggleEventReg(${ev.id})" class="px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                  ev.registered ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                }">
+                  ${ev.registered ? '✓ Đã đăng ký' : 'Đăng ký tham gia'}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderMouRows(list) {
+      return list.map(m => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-semibold text-slate-700">${m.id}</td>
+          <td class="py-3 px-3 font-medium text-slate-900">${m.partner}</td>
+          <td class="py-3 px-3 text-slate-600">${m.field}</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${m.status === 'Đang hiệu lực' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${m.status}</span>
+          </td>
+          <td class="py-3 px-3 text-slate-600">${m.expiry}</td>
+        </tr>
+      `).join('');
+    }
+
+    function filterMouTable() {
+      const q = document.getElementById('mou-search').value.toLowerCase();
+      const filtered = mockMous.filter(m => m.partner.toLowerCase().includes(q) || m.field.toLowerCase().includes(q));
+      document.getElementById('mou-table-body').innerHTML = renderMouRows(filtered);
+    }
+
+    function approveJob(id) {
+      const job = mockJobs.find(j => j.id === id);
+      if (job) {
+        job.status = 'Đã duyệt';
+        renderDashboardContent();
+        showToast('Đã phê duyệt tin tuyển dụng thành công!');
+      }
+    }
+
+    function toggleCandidateStage(id) {
+      const c = mockCandidates.find(x => x.id === id);
+      if (c) {
+        c.stage = c.stage === 'Chờ xem xét' ? 'Mời phỏng vấn' : 'Đã tiếp nhận';
+        renderDashboardContent();
+        showToast(`Đã cập nhật trạng thái ứng viên thành "${c.stage}"`);
+      }
+    }
+
+    function handlePostJob(e) {
+      e.preventDefault();
+      const title = document.getElementById('new-job-title').value.trim();
+      if (title) {
+        mockJobs.unshift({ id: Date.now(), title, company: 'Doanh nghiệp của bạn (Mẫu)', status: 'Chờ duyệt' });
+        e.target.reset();
+        showToast('Đã gửi tin tuyển dụng tới Khoa phê duyệt!');
+      }
+    }
+
+    function toggleEventReg(id) {
+      const ev = mockEvents.find(x => x.id === id);
+      if (ev) {
+        ev.registered = !ev.registered;
+        renderDashboardContent();
+        showToast(ev.registered ? 'Đăng ký tham gia sự kiện thành công!' : 'Đã hủy đăng ký sự kiện.');
+      }
+    }
+
+    // =========================================================================
+    // 7. MODALS, FORMS & TOAST UTILITIES
+    // =========================================================================
+    function openLoginModal() { document.getElementById('login-modal').classList.remove('hidden'); }
+    function closeLoginModal() { document.getElementById('login-modal').classList.add('hidden'); }
+    function handleLoginForm(e) { e.preventDefault(); enterDashboard('school'); }
+
+    function openSkillPassportModal() { document.getElementById('passport-modal').classList.remove('hidden'); }
+    function closeSkillPassportModal() { document.getElementById('passport-modal').classList.add('hidden'); }
+
+    function copyPassportLink() {
+      const tempInput = document.createElement('input');
+      tempInput.value = 'https://eduflow.vn/passport/EF-SP-DEMO-01';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('Đã sao chép liên kết Skill Passport mẫu!');
+    }
+
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('contact-name').value.trim();
+      if (!name) return;
+      e.target.reset();
+      showToast(`Cảm ơn ${name}! Chúng tôi đã ghi nhận thông tin đăng ký tư vấn.`);
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 animate-fade-in';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Initialize default states on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQuiz();
+      selectModuleTab(0);
+      setRolePreview('school');
+      updateActiveNav();
+    });
+  </script>
+</body>
+</html>

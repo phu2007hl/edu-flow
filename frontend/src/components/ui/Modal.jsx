@@ -32,7 +32,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl'
       aria-label={title}
     >
       <div
-        className={`w-full ${maxWidth} max-h-[90vh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden`}
+        className={`w-full ${maxWidth} max-h-[90vh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-fade-in`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">

@@ -6,7 +6,7 @@
   body {
     font-family: 'Inter', system-ui, sans-serif;
     background-color: #f8fafc;
-    color: #1e293b;
+    color: #0f172a;
   }
 
   h1,
@@ -18,9 +18,24 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #4f46e5;
     outline-offset: 2px;
   }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.22s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

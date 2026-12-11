@@ -4,13 +4,19 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/errorHandler.js';
-import { authenticate, requireRole } from './middlewares/auth.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import landingRoutes from './modules/landing/landing.routes.js';
 import partnershipsRoutes from './modules/partnerships/partnerships.routes.js';
-import recruitmentRoutes from './modules/recruitment/recruitment.routes.js';
 import eventsRoutes from './modules/events/events.routes.js';
 import passportRoutes from './modules/passport/passport.routes.js';
+import recruitmentRoutes from './modules/recruitment/recruitment.routes.js';
+import adminRoutes from './modules/admin/admin.routes.js';
+import schoolRoutes from './modules/school/school.routes.js';
+import reportsRoutes from './modules/reports/reports.routes.js';
+import companyRoutes from './modules/company/company.routes.js';
+import studentRoutes from './modules/student/student.routes.js';
+import notificationsRoutes from './modules/notifications/notifications.routes.js';
+import messagingRoutes from './modules/messaging/messaging.routes.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -47,23 +53,15 @@ app.use('/api/auth', authRoutes);
 app.use('/api', landingRoutes);
 app.use('/api/partnerships', partnershipsRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/school', schoolRoutes);
+app.use('/api/reports', reportsRoutes);
+app.use('/api/company', companyRoutes);
+app.use('/api/student', studentRoutes);
+app.use('/api/notifications', notificationsRoutes);
+app.use('/api', messagingRoutes);
 app.use('/api', passportRoutes);
 app.use('/api', recruitmentRoutes);
-
-app.get(
-  '/api/school/overview',
-  authenticate,
-  requireRole('SCHOOL'),
-  (req, res) => {
-    res.json({
-      success: true,
-      data: {
-        role: req.user.role,
-        organization: req.user.organization,
-      },
-    });
-  }
-);
 
 app.use((_req, res) => {
   res.status(404).json({
