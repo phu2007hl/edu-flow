@@ -40,14 +40,14 @@ async function main() {
   // 2. Demo & Admin Users
   await prisma.user.upsert({
     where: { email: 'admin@eduflow.vn' },
-    update: {},
+    update: { isDemo: true },
     create: {
       email: 'admin@eduflow.vn',
       passwordHash: demoPasswordHash,
       fullName: 'Quản trị viên Hệ thống (Mẫu)',
       role: 'ADMIN',
       status: 'ACTIVE',
-      isDemo: false,
+      isDemo: true,
     },
   });
 

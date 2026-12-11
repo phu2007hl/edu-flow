@@ -148,10 +148,9 @@ export async function me(req, res) {
 export async function forgotPassword(req, res, next) {
   try {
     forgotPasswordSchema.parse(req.body);
-    return res.json({
-      success: true,
-      message:
-        'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn.',
+    return res.status(501).json({
+      success: false,
+      message: 'Tính năng gửi email đặt lại mật khẩu sắp ra mắt.',
     });
   } catch (err) {
     next(err);

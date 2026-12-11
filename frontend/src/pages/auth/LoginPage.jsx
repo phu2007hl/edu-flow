@@ -127,12 +127,13 @@ export function LoginPage() {
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 error={fieldErrors.password}
               />
-              <div className="mt-1.5 text-right">
+              <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
+                <span>Quên mật khẩu?</span>
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-primary hover:underline"
+                  className="font-medium text-slate-500 hover:text-primary"
                 >
-                  Quên mật khẩu?
+                  Sắp ra mắt
                 </Link>
               </div>
             </div>

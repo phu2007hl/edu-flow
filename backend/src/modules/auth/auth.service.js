@@ -175,10 +175,7 @@ export async function loginUser({ email, password }) {
   }
 
   if (user.status === 'PENDING') {
-    throw new AppError(
-      'Tài khoản đang chờ quản trị viên phê duyệt.',
-      403
-    );
+    throw new AppError('Tài khoản đang chờ duyệt.', 403);
   }
 
   const tokens = await issueSessionTokens(user);

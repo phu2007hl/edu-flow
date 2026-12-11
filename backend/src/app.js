@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { authenticate, requireRole } from './middlewares/auth.js';
 import authRoutes from './modules/auth/auth.routes.js';
 
 const app = express();
@@ -37,6 +38,21 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+
+app.get(
+  '/api/school/overview',
+  authenticate,
+  requireRole('SCHOOL'),
+  (req, res) => {
+    res.json({
+      success: true,
+      data: {
+        role: req.user.role,
+        organization: req.user.organization,
+      },
+    });
+  }
+);
 
 app.use((_req, res) => {
   res.status(404).json({

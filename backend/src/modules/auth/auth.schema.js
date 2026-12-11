@@ -50,7 +50,7 @@ export const loginSchema = z.object({
 });
 
 export const demoLoginSchema = z.object({
-  role: z.enum(['SCHOOL', 'COMPANY', 'STUDENT'], {
+  role: z.enum(['ADMIN', 'SCHOOL', 'COMPANY', 'STUDENT'], {
     errorMap: () => ({ message: 'Vai trò demo không hợp lệ.' }),
   }),
 });
