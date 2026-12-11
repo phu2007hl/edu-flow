@@ -113,7 +113,7 @@ const supabaseProvider = {
       {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${serviceKey}`,
+          apikey: serviceKey,
           'Content-Type': mimeType,
           'x-upsert': 'false',
         },
@@ -141,7 +141,7 @@ const supabaseProvider = {
       `${supabaseUrl}/storage/v1/object/${parsed.bucket}/${parsed.objectPath}`,
       {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${serviceKey}` },
+        headers: { apikey: serviceKey },
       }
     ).catch(() => {});
   },
@@ -252,7 +252,7 @@ export async function getDownloadPayload(fileUrl) {
       {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${serviceKey}`,
+          apikey: serviceKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ expiresIn: 60 }),
