@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { authenticate, requireRole } from './middlewares/auth.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import landingRoutes from './modules/landing/landing.routes.js';
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api', landingRoutes);
 
 app.get(
   '/api/school/overview',

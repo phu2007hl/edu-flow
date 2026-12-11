@@ -35,7 +35,7 @@ execSync('node prisma/seed.js', {
   stdio: 'inherit',
 });
 
-execSync('node --test tests/auth.test.js', {
+execSync('node --test tests/auth.test.js tests/landing.test.js', {
   cwd: backendDir,
   env: testEnv,
   stdio: 'inherit',
