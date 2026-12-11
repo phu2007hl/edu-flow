@@ -7,6 +7,7 @@ import { QuizSection } from '../../sections/landing/QuizSection';
 import { WorkflowSection } from '../../sections/landing/WorkflowSection';
 import { SolutionsSection } from '../../sections/landing/SolutionsSection';
 import { FeaturesSection } from '../../sections/landing/FeaturesSection';
+import { AudienceSection } from '../../sections/landing/AudienceSection';
 import { AboutSection } from '../../sections/landing/AboutSection';
 import { FinalCtaSection } from '../../sections/landing/FinalCtaSection';
 import { LandingFooter } from '../../sections/landing/LandingFooter';
@@ -15,6 +16,7 @@ import { SkillPassportModal } from '../../sections/landing/SkillPassportModal';
 export function LandingPage() {
   const [activeSection, setActiveSection] = useState('trang-chu');
   const [passportModalOpen, setPassportModalOpen] = useState(false);
+  const [activeRoleId, setActiveRoleId] = useState('school');
 
   useEffect(() => {
     const sectionIds = NAV_ITEMS.map((item) => item.id);
@@ -45,16 +47,20 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-brand-text">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <LandingHeader activeSection={activeSection} />
       <main className="flex-1">
-        <HeroSection />
+        <HeroSection onOpenSamplePassport={() => setPassportModalOpen(true)} />
         <ProblemsSection />
         <QuizSection onOpenSamplePassport={() => setPassportModalOpen(true)} />
         <WorkflowSection />
-        <SolutionsSection />
+        <SolutionsSection onSelectRolePreview={setActiveRoleId} />
         <FeaturesSection
           onOpenSamplePassport={() => setPassportModalOpen(true)}
+        />
+        <AudienceSection
+          activeRoleId={activeRoleId}
+          onChangeRole={setActiveRoleId}
         />
         <AboutSection />
         <FinalCtaSection />

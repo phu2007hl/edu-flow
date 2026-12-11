@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { CheckCircle2 } from 'lucide-react';
 import { Logo } from '../../components/ui/Logo';
-import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { apiRequest } from '../../services/api';
 
@@ -86,114 +85,154 @@ export function LandingFooter() {
   }
 
   return (
-    <footer id="lien-he" className="bg-white border-t border-slate-200 py-14 lg:py-16">
+    <footer
+      id="lien-he"
+      className="bg-slate-900 text-slate-300 border-t border-slate-800 pt-16 pb-10"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          <div className="lg:col-span-5 space-y-5">
-            <Logo to="/" />
-            <p className="text-sm text-slate-600 leading-relaxed max-w-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-slate-800">
+          {/* Col 1: Brand */}
+          <div className="lg:col-span-4 space-y-4">
+            <Logo to="/" dark />
+            <p className="text-sm text-slate-400 leading-relaxed">
               EduFlow – Một nền tảng, kết nối toàn diện nhà trường, doanh nghiệp
               và sinh viên.
             </p>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-slate-600">
-              <a href="#van-de" className="hover:text-primary">
-                Vấn đề
-              </a>
-              <a href="#dinh-huong" className="hover:text-primary">
-                Định hướng
-              </a>
-              <a href="#giai-phap" className="hover:text-primary">
-                Giải pháp
-              </a>
-              <a href="#tinh-nang" className="hover:text-primary">
-                Tính năng
-              </a>
-              <Link to="/login" className="hover:text-primary">
-                Đăng nhập
-              </Link>
-              <Link to="/register" className="hover:text-primary">
-                Đăng ký
-              </Link>
+            <div className="text-xs text-slate-500">
+              Email liên hệ: contact@eduflow.vn • Việt Nam
             </div>
-            <p className="text-xs text-slate-400 pt-4">
-              © 2026 EduFlow. Nền tảng kết nối Nhà trường – Doanh nghiệp – Sinh viên.
-            </p>
           </div>
 
-          <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-background p-6 sm:p-8">
-            <h3 className="font-display font-bold text-lg text-brand-text">
-              Đăng ký tư vấn triển khai
-            </h3>
-            <p className="mt-1 text-sm text-slate-600 mb-5">
-              Để lại thông tin đơn vị để nhận tư vấn và tài khoản dùng thử cho
-              Khoa hoặc Doanh nghiệp.
-            </p>
+          {/* Col 2: Điều hướng */}
+          <div className="lg:col-span-2 space-y-3">
+            <h4 className="text-sm font-bold text-white uppercase tracking-wider">
+              Khám phá
+            </h4>
+            <ul className="space-y-2 text-sm text-slate-400">
+              <li>
+                <a href="#van-de" className="hover:text-white transition">
+                  Vấn đề hợp tác
+                </a>
+              </li>
+              <li>
+                <a href="#dinh-huong" className="hover:text-white transition">
+                  Trắc nghiệm định hướng
+                </a>
+              </li>
+              <li>
+                <a href="#quy-trinh" className="hover:text-white transition">
+                  Quy trình hoạt động
+                </a>
+              </li>
+              <li>
+                <a href="#doi-tuong" className="hover:text-white transition">
+                  Đối tượng sử dụng
+                </a>
+              </li>
+            </ul>
+          </div>
 
-            {successMessage && (
-              <div
-                role="status"
-                className="mb-4 rounded-xl border border-accent-700/20 bg-accent-50 px-4 py-3 flex items-start gap-2.5 text-sm text-accent-700"
-              >
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{successMessage}</span>
-              </div>
-            )}
+          {/* Col 3: Tài khoản */}
+          <div className="lg:col-span-2 space-y-3">
+            <h4 className="text-sm font-bold text-white uppercase tracking-wider">
+              Truy cập
+            </h4>
+            <ul className="space-y-2 text-sm text-slate-400">
+              <li>
+                <Link to="/login" className="hover:text-white transition">
+                  Đăng nhập
+                </Link>
+              </li>
+              <li>
+                <Link to="/register" className="hover:text-white transition">
+                  Đăng ký tài khoản
+                </Link>
+              </li>
+              <li>
+                <a href="#tinh-nang" className="hover:text-white transition">
+                  Skill Passport & QR
+                </a>
+              </li>
+              <li>
+                <a href="#gioi-thieu" className="hover:text-white transition">
+                  Giới thiệu
+                </a>
+              </li>
+            </ul>
+          </div>
 
-            {serverError && (
-              <div
-                role="alert"
-                className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-              >
-                {serverError}
-              </div>
-            )}
+          {/* Col 4: Consultation Form */}
+          <div className="lg:col-span-4">
+            <div className="bg-slate-800/70 rounded-2xl p-5 border border-slate-700/80">
+              <h4 className="text-sm font-bold text-white mb-1">
+                Đăng ký tư vấn & trải nghiệm thí điểm
+              </h4>
+              <p className="text-xs text-slate-400 mb-4">
+                Để lại thông tin, đội ngũ EduFlow sẽ liên hệ giới thiệu giải
+                pháp phù hợp.
+              </p>
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Họ và tên"
-                  name="leadFullName"
-                  placeholder="Nguyễn Văn A"
-                  value={form.fullName}
-                  onChange={(e) =>
-                    setForm({ ...form, fullName: e.target.value })
-                  }
-                  error={fieldErrors.fullName}
-                />
-                <Input
-                  label="Email liên hệ"
-                  name="leadEmail"
-                  type="email"
-                  placeholder="name@domain.vn"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  error={fieldErrors.email}
-                />
-              </div>
+              {successMessage && (
+                <div
+                  role="status"
+                  className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 flex items-start gap-2 text-xs text-emerald-200"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{successMessage}</span>
+                </div>
+              )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Số điện thoại"
-                  name="leadPhone"
-                  placeholder="0901234567"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  error={fieldErrors.phone}
-                />
+              {serverError && (
+                <div
+                  role="alert"
+                  className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+                >
+                  {serverError}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-3" noValidate>
                 <div>
-                  <label
-                    htmlFor="leadRoleType"
-                    className="block text-sm font-medium text-brand-text mb-1.5"
-                  >
-                    Đơn vị của bạn
-                  </label>
+                  <input
+                    type="text"
+                    placeholder="Họ và tên / Người liên hệ *"
+                    value={form.fullName}
+                    onChange={(e) =>
+                      setForm({ ...form, fullName: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  />
+                  {fieldErrors.fullName && (
+                    <p className="mt-1 text-xs text-rose-400">
+                      {fieldErrors.fullName}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <input
+                      type="email"
+                      placeholder="Email liên hệ *"
+                      value={form.email}
+                      onChange={(e) =>
+                        setForm({ ...form, email: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                    {fieldErrors.email && (
+                      <p className="mt-1 text-xs text-rose-400">
+                        {fieldErrors.email}
+                      </p>
+                    )}
+                  </div>
                   <select
-                    id="leadRoleType"
                     value={form.roleType}
                     onChange={(e) =>
                       setForm({ ...form, roleType: e.target.value })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    aria-label="Đơn vị của bạn"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
                   >
                     <option value="SCHOOL">Nhà trường / Khoa</option>
                     <option value="COMPANY">Doanh nghiệp</option>
@@ -201,88 +240,74 @@ export function LandingFooter() {
                     <option value="OTHER">Khác</option>
                   </select>
                 </div>
-              </div>
 
-              <Input
-                label="Tên Trường / Khoa / Doanh nghiệp"
-                name="leadOrg"
-                placeholder="VD: Khoa CNTT – ĐH ABC"
-                value={form.organizationName}
-                onChange={(e) =>
-                  setForm({ ...form, organizationName: e.target.value })
-                }
-                error={fieldErrors.organizationName}
-              />
-
-              <div>
-                <label
-                  htmlFor="leadMessage"
-                  className="block text-sm font-medium text-brand-text mb-1.5"
-                >
-                  Nhu cầu trao đổi
-                </label>
-                <textarea
-                  id="leadMessage"
-                  rows={3}
-                  placeholder="Mô tả ngắn nhu cầu quản lý hợp tác hoặc tuyển dụng thực tập..."
-                  value={form.message}
-                  onChange={(e) =>
-                    setForm({ ...form, message: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-                {fieldErrors.message && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {fieldErrors.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Honeypot anti-spam (ẩn với người dùng) */}
-              <div className="hidden" aria-hidden="true">
-                <label htmlFor="leadWebsite">Website</label>
                 <input
-                  id="leadWebsite"
-                  name="website"
                   type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={form.website}
+                  placeholder="Tên Trường / Khoa / Doanh nghiệp"
+                  value={form.organizationName}
                   onChange={(e) =>
-                    setForm({ ...form, website: e.target.value })
+                    setForm({ ...form, organizationName: e.target.value })
                   }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                 />
-              </div>
 
-              <div>
-                <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                {/* Honeypot anti-spam */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="leadWebsite">Website</label>
                   <input
-                    type="checkbox"
-                    checked={form.consentPersonalData}
+                    id="leadWebsite"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={form.website}
                     onChange={(e) =>
-                      setForm({
-                        ...form,
-                        consentPersonalData: e.target.checked,
-                      })
+                      setForm({ ...form, website: e.target.value })
                     }
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                   />
-                  <span>
-                    Tôi đồng ý cho phép EduFlow thu thập và xử lý thông tin cá
-                    nhân ở trên để liên hệ tư vấn.
-                  </span>
-                </label>
-                {fieldErrors.consentPersonalData && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {fieldErrors.consentPersonalData}
-                  </p>
-                )}
-              </div>
+                </div>
 
-              <Button type="submit" isLoading={isSubmitting}>
-                Gửi đăng ký tư vấn
-              </Button>
-            </form>
+                <div>
+                  <label className="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.consentPersonalData}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          consentPersonalData: e.target.checked,
+                        })
+                      }
+                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500"
+                    />
+                    <span>
+                      Tôi đồng ý cho phép EduFlow thu thập và xử lý thông tin cá
+                      nhân để liên hệ tư vấn.
+                    </span>
+                  </label>
+                  {fieldErrors.consentPersonalData && (
+                    <p className="mt-1 text-xs text-rose-400">
+                      {fieldErrors.consentPersonalData}
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  type="submit"
+                  isLoading={isSubmitting}
+                  className="w-full bg-indigo-600 hover:bg-indigo-500"
+                >
+                  Gửi đăng ký
+                </Button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div>© 2026 EduFlow. Nền tảng kết nối Nhà trường – Doanh nghiệp – Sinh viên.</div>
+          <div className="flex items-center gap-4">
+            <span>Chuẩn hóa • Minh bạch • Kết nối</span>
           </div>
         </div>
       </div>

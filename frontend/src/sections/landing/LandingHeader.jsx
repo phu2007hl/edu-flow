@@ -52,14 +52,14 @@ export function LandingHeader({ activeSection = 'trang-chu' }) {
                 href={`#${item.id}`}
                 className={`relative py-1 transition-colors ${
                   isActive
-                    ? 'text-primary font-semibold'
-                    : 'text-slate-600 hover:text-brand-text'
+                    ? 'text-indigo-600 font-semibold'
+                    : 'text-slate-600 hover:text-indigo-600'
                 }`}
               >
                 {item.label}
                 {isActive && (
                   <span
-                    className="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-primary"
+                    className="absolute left-0 right-0 -bottom-1.5 h-[2.5px] rounded-full bg-indigo-600"
                     aria-hidden="true"
                   />
                 )}
