@@ -7,6 +7,7 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { authenticate, requireRole } from './middlewares/auth.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import landingRoutes from './modules/landing/landing.routes.js';
+import partnershipsRoutes from './modules/partnerships/partnerships.routes.js';
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/partnerships', partnershipsRoutes);
 app.use('/api', landingRoutes);
 
 app.get(

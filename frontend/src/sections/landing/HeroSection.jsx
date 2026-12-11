@@ -104,7 +104,7 @@ export function HeroSection() {
                         onClick={() => setSelectedId(topic.id)}
                         className={`flex items-center gap-2 text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition ${
                           active
-                            ? 'bg-white border-primary text-primary shadow-xs'
+                            ? 'bg-white border-primary text-primary shadow-sm'
                             : 'bg-white/70 border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-white'
                         }`}
                       >

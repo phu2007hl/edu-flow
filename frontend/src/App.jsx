@@ -7,6 +7,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { RoleDashboardPlaceholder } from './pages/app/RoleDashboardPlaceholder';
+import { SchoolPartnershipsPage } from './pages/app/school/SchoolPartnershipsPage';
 
 export default function App() {
   return (
@@ -35,13 +36,7 @@ export default function App() {
               />
               <Route
                 path="partnerships"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Hồ sơ hợp tác (MOU/MOA)"
-                    subtitle="Theo dõi thỏa thuận hợp tác và cảnh báo gia hạn."
-                    moduleName="Hồ sơ hợp tác (MOU/MOA)"
-                  />
-                }
+                element={<SchoolPartnershipsPage />}
               />
               <Route
                 path="jobs"

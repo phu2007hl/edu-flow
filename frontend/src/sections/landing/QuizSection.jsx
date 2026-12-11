@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { Reveal } from '../../components/ui/Reveal';
 import { CAREER_TRACKS, QUIZ_QUESTIONS } from '../../data/landingContent';
 import { useAuth } from '../../features/auth/AuthContext';
 import { apiRequest } from '../../services/api';
@@ -79,8 +78,7 @@ export function QuizSection({ onOpenSamplePassport }) {
       className="py-16 lg:py-24 bg-white border-b border-slate-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-4">
               <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-brand-text tracking-tight">
                 Trắc nghiệm định hướng nghề nghiệp 5 câu
@@ -243,7 +241,6 @@ export function QuizSection({ onOpenSamplePassport }) {
               </div>
             </div>
           </div>
-        </Reveal>
       </div>
     </section>
   );

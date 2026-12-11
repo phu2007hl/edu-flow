@@ -145,16 +145,20 @@ async function main() {
   // 4. Sample Partnership (MOU)
   await prisma.partnership.upsert({
     where: { code: 'MOU-2026-001' },
-    update: {},
+    update: {
+      isDemo: true,
+      expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
+    },
     create: {
       code: 'MOU-2026-001',
       title: 'Thỏa thuận hợp tác đào tạo & tiếp nhận thực tập sinh (Mẫu)',
       status: 'ACTIVE',
       signedAt: new Date('2026-01-15'),
-      expiresAt: new Date('2027-01-15'),
+      expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000), // 20 days left -> triggers 30-day warning!
       scope: 'Tiếp nhận 20 sinh viên thực tập/năm và đồng tổ chức 2 workshop chuyên đề.',
       contactName: 'Trần Thu Hà (Mẫu)',
       contactEmail: 'company.demo@eduflow.vn',
+      isDemo: true,
       schoolId: schoolOrg.id,
       companyId: companyOrg.id,
     },

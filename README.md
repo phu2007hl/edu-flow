@@ -54,6 +54,8 @@ npm run dev
 - **Frontend:** `http://localhost:5173`
 - **Backend API:** `http://localhost:5000` (health check: `GET /api/health`)
 
+> **Lưu ý cho macOS:** Cổng `5000` thường bị dịch vụ AirPlay Receiver chiếm sẵn. Nếu gặp lỗi `EADDRINUSE`, hãy đổi `PORT=5001` trong `backend/.env` và thêm `VITE_API_PROXY=http://localhost:5001` trong `frontend/.env` (hoặc tắt AirPlay Receiver trong System Settings).
+
 Hoặc bạn có thể chạy riêng từng phần ở 2 terminal:
 - `npm run dev:backend`
 - `npm run dev:frontend`

@@ -192,6 +192,7 @@ model Partnership {
   contactName String?
   contactEmail String?
   notes       String?
+  isDemo      Boolean           @default(false)
 
   schoolId  String
   school    Organization @relation("SchoolPartnerships", fields: [schoolId], references: [id], onDelete: Cascade)
@@ -241,6 +242,7 @@ model Event {
   capacity       Int?
   status         EventStatus @default(PUBLISHED)
   qrCheckinToken String      @unique @default(cuid())
+  isDemo         Boolean     @default(false)
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -284,6 +286,7 @@ model JobPost {
   status          JobStatus @default(PENDING)
   rejectionReason String?
   deadline        DateTime?
+  isDemo          Boolean   @default(false)
 
   companyId    String
   company      Organization @relation(fields: [companyId], references: [id], onDelete: Cascade)

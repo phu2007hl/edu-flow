@@ -10,6 +10,9 @@ backend/node_modules/
 frontend/.env
 backend/.env
 
+# Uploads (local dev only)
+backend/uploads/
+
 # Build outputs
 frontend/dist/
 backend/dist/

@@ -406,7 +406,7 @@ export const FEATURE_MODULES = [
     title: 'Luồng tuyển dụng có kiểm duyệt từ Khoa',
     desc: 'Đảm bảo tin thực tập phù hợp chương trình đào tạo và giúp HR xem đúng năng lực ứng viên.',
     bullets: [
-      'Doanh nghiệp đăng tin -> Khoa duyệt hoặc từ chối kèm lý do -> Sinh viên ứng tuyển.',
+      'Doanh nghiệp đăng tin → Khoa duyệt hoặc từ chối kèm lý do → Sinh viên ứng tuyển.',
       'HR xem CV kèm Skill Passport và cập nhật trạng thái hồ sơ ứng viên.',
       'Đánh giá cuối kỳ thực tập được ghi nhận thành minh chứng xác thực.',
     ],

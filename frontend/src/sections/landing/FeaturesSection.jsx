@@ -8,7 +8,6 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { Reveal } from '../../components/ui/Reveal';
 import { FEATURE_MODULES } from '../../data/landingContent';
 
 const MODULE_ICONS = {
@@ -31,8 +30,7 @@ export function FeaturesSection({ onOpenSamplePassport }) {
       className="py-16 lg:py-24 bg-background border-b border-slate-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <div className="max-w-2xl mb-10 space-y-3">
+        <div className="max-w-2xl mb-10 space-y-3">
             <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-brand-text tracking-tight">
               Các phân hệ chức năng chính
             </h2>
@@ -60,7 +58,7 @@ export function FeaturesSection({ onOpenSamplePassport }) {
                     onClick={() => setActiveId(mod.id)}
                     className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border text-left text-sm font-semibold transition shrink-0 lg:shrink ${
                       active
-                        ? 'bg-white border-primary text-primary shadow-xs'
+                        ? 'bg-white border-primary text-primary shadow-sm'
                         : 'bg-white/60 border-slate-200 text-slate-700 hover:bg-white'
                     }`}
                   >
@@ -105,7 +103,6 @@ export function FeaturesSection({ onOpenSamplePassport }) {
               </div>
             </div>
           </div>
-        </Reveal>
       </div>
     </section>
   );
