@@ -1,8 +1,6 @@
 export const NAV_ITEMS = [
   { id: 'trang-chu', label: 'Trang chủ' },
-  { id: 'van-de', label: 'Vấn đề' },
   { id: 'dinh-huong', label: 'Định hướng' },
-  { id: 'quy-trinh', label: 'Quy trình' },
   { id: 'giai-phap', label: 'Giải pháp' },
   { id: 'tinh-nang', label: 'Tính năng' },
   { id: 'doi-tuong', label: 'Đối tượng sử dụng' },

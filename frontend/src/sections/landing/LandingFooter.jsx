@@ -110,18 +110,13 @@ export function LandingFooter() {
             </h4>
             <ul className="space-y-2 text-sm text-slate-400">
               <li>
-                <a href="#van-de" className="hover:text-white transition">
-                  Vấn đề hợp tác
-                </a>
-              </li>
-              <li>
                 <a href="#dinh-huong" className="hover:text-white transition">
                   Trắc nghiệm định hướng
                 </a>
               </li>
               <li>
-                <a href="#quy-trinh" className="hover:text-white transition">
-                  Quy trình hoạt động
+                <a href="#giai-phap" className="hover:text-white transition">
+                  Giải pháp 3 bên
                 </a>
               </li>
               <li>

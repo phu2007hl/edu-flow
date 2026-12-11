@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { NAV_ITEMS } from '../../data/landingContent';
 import { LandingHeader } from '../../sections/landing/LandingHeader';
 import { HeroSection } from '../../sections/landing/HeroSection';
-import { ProblemsSection } from '../../sections/landing/ProblemsSection';
 import { QuizSection } from '../../sections/landing/QuizSection';
-import { WorkflowSection } from '../../sections/landing/WorkflowSection';
 import { SolutionsSection } from '../../sections/landing/SolutionsSection';
 import { FeaturesSection } from '../../sections/landing/FeaturesSection';
 import { AudienceSection } from '../../sections/landing/AudienceSection';
@@ -51,9 +49,7 @@ export function LandingPage() {
       <LandingHeader activeSection={activeSection} />
       <main className="flex-1">
         <HeroSection onOpenSamplePassport={() => setPassportModalOpen(true)} />
-        <ProblemsSection />
         <QuizSection onOpenSamplePassport={() => setPassportModalOpen(true)} />
-        <WorkflowSection />
         <SolutionsSection onSelectRolePreview={setActiveRoleId} />
         <FeaturesSection
           onOpenSamplePassport={() => setPassportModalOpen(true)}
