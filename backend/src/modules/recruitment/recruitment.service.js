@@ -5,6 +5,7 @@ import {
   getDownloadPayload,
   uploadValidatedFile,
 } from '../../services/storage/storageService.js';
+import { createNotification } from '../notifications/notifications.service.js';
 
 function parseOptionalDate(value) {
   if (!value) return null;
@@ -249,7 +250,7 @@ export async function reviewJob(user, jobId, { decision, rejectionReason }) {
     );
   }
 
-  return prisma.jobPost.update({
+  const updated = await prisma.jobPost.update({
     where: { id: jobId },
     data: {
       status: decision,
@@ -263,6 +264,21 @@ export async function reviewJob(user, jobId, { decision, rejectionReason }) {
       _count: { select: { applications: true } },
     },
   });
+
+  await createNotification({
+    userId: existing.createdById,
+    title:
+      decision === 'APPROVED'
+        ? 'Tin tuyển dụng đã được duyệt'
+        : 'Tin tuyển dụng bị từ chối',
+    body:
+      decision === 'APPROVED'
+        ? `Tin "${existing.title}" đã được Khoa phê duyệt.`
+        : `Tin "${existing.title}" bị từ chối: ${rejectionReason}`,
+    link: '/app/company/jobs',
+  });
+
+  return updated;
 }
 
 // ==========================================
@@ -387,7 +403,7 @@ export async function applyToJob(user, jobId, { cvId, coverLetter }) {
     throw new AppError('Bạn đã ứng tuyển vào vị trí này rồi.', 409);
   }
 
-  return prisma.application.create({
+  const createdApp = await prisma.application.create({
     data: {
       jobId,
       studentId: user.id,
@@ -405,6 +421,15 @@ export async function applyToJob(user, jobId, { cvId, coverLetter }) {
       },
     },
   });
+
+  await createNotification({
+    userId: job.createdById,
+    title: 'Có ứng viên mới ứng tuyển',
+    body: `${user.fullName} vừa ứng tuyển vào vị trí "${job.title}".`,
+    link: '/app/company/jobs',
+  });
+
+  return createdApp;
 }
 
 export async function listStudentApplications(user) {
@@ -493,7 +518,7 @@ export async function updateApplicationStatus(
     );
   }
 
-  return prisma.application.update({
+  const updatedApp = await prisma.application.update({
     where: { id: applicationId },
     data: {
       status,
@@ -502,6 +527,15 @@ export async function updateApplicationStatus(
         : {}),
     },
   });
+
+  await createNotification({
+    userId: application.studentId,
+    title: 'Cập nhật trạng thái ứng tuyển',
+    body: `Hồ sơ của bạn đã chuyển sang trạng thái: ${status}.`,
+    link: '/app/student/jobs',
+  });
+
+  return updatedApp;
 }
 
 export async function withdrawApplication(user, applicationId) {
