@@ -33,7 +33,7 @@ function hashToken(rawToken) {
 }
 
 function generatePublicPassportCode() {
-  return `EF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  return `EF-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
 }
 
 function signAccessToken(user) {
@@ -131,7 +131,7 @@ export async function registerUser(input) {
         data: {
           studentId: user.id,
           publicCode: generatePublicPassportCode(),
-          isPublic: true,
+          isPublic: false,
         },
       });
     }

@@ -13,6 +13,7 @@ import eventsRoutes from './modules/events/events.routes.js';
 import passportRoutes from './modules/passport/passport.routes.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 const allowedOrigins = env.frontendUrl
   .split(',')

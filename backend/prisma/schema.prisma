@@ -325,6 +325,7 @@ model Application {
   companyNote String?
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
+  evaluation  Evaluation?
 
   @@unique([jobId, studentId])
   @@index([studentId])
@@ -338,7 +339,7 @@ model Application {
 model SkillPassport {
   id          String   @id @default(cuid())
   publicCode  String   @unique
-  isPublic    Boolean  @default(true)
+  isPublic    Boolean  @default(false)
   headline    String?
   bio         String?
   skills      String[] @default([])
@@ -394,14 +395,16 @@ model CV {
 }
 
 model Evaluation {
-  id          String       @id @default(cuid())
-  studentId   String
-  student     User         @relation("EvaluationsReceived", fields: [studentId], references: [id], onDelete: Cascade)
-  evaluatorId String
-  evaluator   User         @relation("EvaluationsGiven", fields: [evaluatorId], references: [id], onDelete: Restrict)
-  companyId   String
-  company     Organization @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  rating      Int
+  id            String       @id @default(cuid())
+  studentId     String
+  student       User         @relation("EvaluationsReceived", fields: [studentId], references: [id], onDelete: Cascade)
+  evaluatorId   String
+  evaluator     User         @relation("EvaluationsGiven", fields: [evaluatorId], references: [id], onDelete: Restrict)
+  companyId     String
+  company       Organization @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  applicationId String?      @unique
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  rating        Int
   comment     String
   period      String?
   createdAt   DateTime     @default(now())

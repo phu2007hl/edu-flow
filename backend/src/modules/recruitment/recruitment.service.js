@@ -421,6 +421,7 @@ export async function listStudentApplications(user) {
         },
       },
       cv: { select: { id: true, title: true, fileName: true } },
+      evaluation: { select: { id: true, rating: true, createdAt: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -465,6 +466,7 @@ export async function listJobApplications(user, jobId) {
         },
       },
       cv: { select: { id: true, title: true, fileName: true } },
+      evaluation: { select: { id: true, rating: true, createdAt: true } },
     },
     orderBy: { createdAt: 'desc' },
   });

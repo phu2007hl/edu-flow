@@ -153,7 +153,20 @@ export function PublicPassportPage() {
                         </h3>
                         {item.issuer && (
                           <p className="text-xs text-slate-600">
-                            Đơn vị cấp / xác nhận: {item.issuer}
+                            Đơn vị cấp: {item.issuer}
+                          </p>
+                        )}
+                        {verified && (
+                          <p className="text-xs text-accent-700 font-medium">
+                            Đơn vị xác thực:{' '}
+                            {item.verifiedBy?.organization?.name ||
+                              item.issuer ||
+                              'Nhà trường'}
+                            {item.verifiedAt
+                              ? ` • Ngày xác thực: ${new Date(
+                                  item.verifiedAt
+                                ).toLocaleDateString('vi-VN')}`
+                              : ''}
                           </p>
                         )}
                         {item.description && (

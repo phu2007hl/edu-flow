@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Pencil,
   Plus,
   Trash2,
   XCircle,
@@ -68,6 +69,7 @@ export function StudentPassportPage() {
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const [addOpen, setAddOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
   const [itemForm, setItemForm] = useState({
     type: 'PROJECT',
     title: '',
@@ -152,12 +154,22 @@ export function StudentPassportPage() {
 
     setIsAdding(true);
     try {
-      await addPassportItem(parsed.data);
-      setToast({
-        message: 'Đã thêm minh chứng mới (chờ Khoa xác thực).',
-        type: 'success',
-      });
+      if (editingItem) {
+        await updatePassportItem(editingItem.id, parsed.data);
+        setToast({
+          message:
+            'Đã cập nhật minh chứng (chuyển về trạng thái chờ Khoa xác thực).',
+          type: 'success',
+        });
+      } else {
+        await addPassportItem(parsed.data);
+        setToast({
+          message: 'Đã thêm minh chứng mới (chờ Khoa xác thực).',
+          type: 'success',
+        });
+      }
       setAddOpen(false);
+      setEditingItem(null);
       setItemForm({
         type: 'PROJECT',
         title: '',
@@ -168,7 +180,7 @@ export function StudentPassportPage() {
       await loadPassport();
     } catch (err) {
       setToast({
-        message: err.message || 'Không thể thêm minh chứng.',
+        message: err.message || 'Không thể lưu minh chứng.',
         type: 'error',
       });
     } finally {
@@ -239,7 +251,20 @@ export function StudentPassportPage() {
             mã QR.
           </p>
         </div>
-        <Button onClick={() => setAddOpen(true)}>
+        <Button
+          onClick={() => {
+            setEditingItem(null);
+            setItemForm({
+              type: 'PROJECT',
+              title: '',
+              issuer: '',
+              description: '',
+              evidenceUrl: '',
+            });
+            setItemErrors({});
+            setAddOpen(true);
+          }}
+        >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Thêm minh chứng
         </Button>
@@ -386,14 +411,35 @@ export function StudentPassportPage() {
                     )}
                   </Button>
                   {!isEval && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteItem(item.id)}
-                      className="p-2 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                      aria-label={`Xóa ${item.title}`}
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingItem(item);
+                          setItemForm({
+                            type: item.type,
+                            title: item.title || '',
+                            issuer: item.issuer || '',
+                            description: item.description || '',
+                            evidenceUrl: item.evidenceUrl || '',
+                          });
+                          setItemErrors({});
+                          setAddOpen(true);
+                        }}
+                        className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-primary"
+                        aria-label={`Sửa ${item.title}`}
+                      >
+                        <Pencil className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteItem(item.id)}
+                        className="p-2 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                        aria-label={`Xóa ${item.title}`}
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -404,8 +450,15 @@ export function StudentPassportPage() {
 
       <Modal
         isOpen={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="Thêm minh chứng vào Skill Passport"
+        onClose={() => {
+          setAddOpen(false);
+          setEditingItem(null);
+        }}
+        title={
+          editingItem
+            ? 'Cập nhật minh chứng'
+            : 'Thêm minh chứng vào Skill Passport'
+        }
       >
         <form onSubmit={handleAddItem} className="space-y-4" noValidate>
           <div>

@@ -19,8 +19,8 @@ async function ensureStudentPassport(studentId) {
     passport = await prisma.skillPassport.create({
       data: {
         studentId,
-        publicCode: `EF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-        isPublic: true,
+        publicCode: `EF-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,
+        isPublic: false,
       },
     });
   }
@@ -252,11 +252,31 @@ export async function createEvaluation(user, input) {
     throw new AppError('Tài khoản Doanh nghiệp chưa gắn với tổ chức.', 403);
   }
 
-  const student = await prisma.user.findFirst({
-    where: { id: input.studentId, role: 'STUDENT' },
+  const application = await prisma.application.findUnique({
+    where: { id: input.applicationId },
+    include: {
+      job: { select: { id: true, title: true, companyId: true } },
+      evaluation: { select: { id: true } },
+    },
   });
-  if (!student) {
-    throw new AppError('Không tìm thấy sinh viên.', 404);
+
+  if (!application) {
+    throw new AppError('Không tìm thấy đơn ứng tuyển.', 404);
+  }
+  if (application.job.companyId !== user.organizationId) {
+    throw new AppError(
+      'Bạn chỉ có thể đánh giá sinh viên ứng tuyển vào tin của doanh nghiệp mình.',
+      403
+    );
+  }
+  if (application.status !== 'ACCEPTED') {
+    throw new AppError(
+      'Chỉ có thể đánh giá sinh viên có đơn ứng tuyển ở trạng thái Trúng tuyển.',
+      400
+    );
+  }
+  if (application.evaluation) {
+    throw new AppError('Đơn ứng tuyển này đã được đánh giá rồi.', 409);
   }
 
   const company = await prisma.organization.findUnique({
@@ -267,9 +287,10 @@ export async function createEvaluation(user, input) {
   return prisma.$transaction(async (tx) => {
     const evaluation = await tx.evaluation.create({
       data: {
-        studentId: student.id,
+        studentId: application.studentId,
         evaluatorId: user.id,
         companyId: user.organizationId,
+        applicationId: application.id,
         rating: input.rating,
         comment: input.comment,
         period: input.period || null,
@@ -277,14 +298,14 @@ export async function createEvaluation(user, input) {
     });
 
     let passport = await tx.skillPassport.findUnique({
-      where: { studentId: student.id },
+      where: { studentId: application.studentId },
     });
     if (!passport) {
       passport = await tx.skillPassport.create({
         data: {
-          studentId: student.id,
-          publicCode: `EF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-          isPublic: true,
+          studentId: application.studentId,
+          publicCode: `EF-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,
+          isPublic: false,
         },
       });
     }

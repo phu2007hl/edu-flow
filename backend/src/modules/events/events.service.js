@@ -34,8 +34,8 @@ async function grantEventPassportEvidence(tx, { studentId, event, verifierId }) 
     passport = await tx.skillPassport.create({
       data: {
         studentId,
-        publicCode: `EF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-        isPublic: true,
+        publicCode: `EF-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,
+        isPublic: false,
       },
     });
   }

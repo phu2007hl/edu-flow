@@ -50,7 +50,9 @@ export const verifyPassportItemSchema = z
   });
 
 export const createEvaluationSchema = z.object({
-  studentId: z.string({ required_error: 'Thiếu mã sinh viên.' }).min(1),
+  applicationId: z
+    .string({ required_error: 'Thiếu mã đơn ứng tuyển.' })
+    .min(1, 'Thiếu mã đơn ứng tuyển.'),
   rating: z
     .number({ required_error: 'Vui lòng chọn điểm đánh giá.' })
     .int()

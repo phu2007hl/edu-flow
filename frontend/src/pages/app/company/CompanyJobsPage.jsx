@@ -247,11 +247,18 @@ export function CompanyJobsPage() {
     setIsEvaluating(true);
     try {
       await createInternshipEvaluation({
-        studentId: evalTarget.student.id,
+        applicationId: evalTarget.id,
         rating: Number(evalRating),
         comment: evalComment.trim(),
         period: evalPeriod.trim(),
       });
+      setApplicants((prev) =>
+        prev.map((a) =>
+          a.id === evalTarget.id
+            ? { ...a, evaluation: { rating: Number(evalRating) } }
+            : a
+        )
+      );
       setToast({
         message:
           'Đã gửi đánh giá thực tập và ghi nhận minh chứng xác thực lên Skill Passport.',
@@ -590,18 +597,23 @@ export function CompanyJobsPage() {
                       </option>
                     ))}
                   </select>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setEvalTarget(app);
-                      setEvalRating(5);
-                      setEvalPeriod('');
-                      setEvalComment('');
-                    }}
-                  >
-                    Đánh giá
-                  </Button>
+                  {app.status === 'ACCEPTED' &&
+                    (app.evaluation ? (
+                      <Badge variant="accent">Đã đánh giá</Badge>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEvalTarget(app);
+                          setEvalRating(5);
+                          setEvalPeriod('');
+                          setEvalComment('');
+                        }}
+                      >
+                        Đánh giá
+                      </Button>
+                    ))}
                 </div>
               </div>
             ))}
