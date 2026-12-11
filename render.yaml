@@ -27,10 +27,10 @@ services:
       - key: JWT_REFRESH_SECRET
         generateValue: true
       - key: STORAGE_PROVIDER
-        value: cloudinary
-      - key: CLOUDINARY_CLOUD_NAME
+        value: supabase
+      - key: SUPABASE_URL
         sync: false
-      - key: CLOUDINARY_API_KEY
+      - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: eduflow-files

@@ -87,20 +87,29 @@ Mật khẩu chung cho các tài khoản demo trong `prisma/seed.js`: `EduFlow@2
 npm run demo:reset
 ```
 
-## Hướng dẫn Deploy thử nghiệm (Vercel + Render + Cloudinary/Supabase)
+## Hướng dẫn Deploy thử nghiệm (Vercel + Render + Supabase Storage)
 
-### 1. Backend & PostgreSQL trên Render (`render.yaml`)
-1. Đăng nhập [Render](https://render.com), chọn **New → Blueprint** và kết nối repository này (Render sẽ tự đọc file `render.yaml`).
-2. Nhập biến `FRONTEND_URL` là domain Vercel của bạn (ví dụ `https://eduflow-web.vercel.app`, không có dấu `/` ở cuối).
-3. Cấu hình lưu trữ file ngoài:
-   - Nếu dùng **Cloudinary**: đặt `STORAGE_PROVIDER=cloudinary` và điền `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
-   - Nếu dùng **Supabase Storage**: đặt `STORAGE_PROVIDER=supabase` và điền `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`.
-4. Sau khi deploy xong lần đầu, mở Shell của service `eduflow-api` trên Render và chạy `npm run prisma:seed` để nạp các tài khoản demo `(Mẫu)`.
+### 1. Tạo Bucket riêng tư trên Supabase Storage
+1. Tạo project trên [Supabase](https://supabase.com) → vào **Storage** → tạo bucket tên `eduflow-files` và **không bật** Public bucket (giữ ở chế độ **Private**).
+2. Lấy `Project URL` (`SUPABASE_URL`) và `service_role` key (`SUPABASE_SERVICE_ROLE_KEY`) trong **Project Settings → API**.
+3. Mọi tệp tải lên được lưu dạng URI nội bộ (`supabase://...`) và chỉ tải xuống được qua backend sau khi kiểm tra quyền (backend tạo signed URL ngắn hạn 60 giây và trả tệp kèm `Content-Disposition: attachment`).
+
+### 2. Backend & PostgreSQL trên Render (`render.yaml`)
+1. Đăng nhập [Render](https://render.com), chọn **New → Blueprint** và kết nối repository này (Render tự đọc `render.yaml`, build command đã chạy sẵn `npx prisma migrate deploy`).
+2. Trong phần **Environment** của `eduflow-api`, điền `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` và `FRONTEND_URL` (domain Vercel của bạn, vd `https://eduflow-web.vercel.app`, không có `/` ở cuối).
+3. **Chạy seed từ máy local bằng External Database URL** (hữu ích khi gói Free không có Shell):
+   - Vào Render → `eduflow-db` → **Connect → External Connection** để copy `External Database URL`.
+   - Tại máy local, chạy:
+     ```powershell
+     cd backend
+     $env:DATABASE_URL="postgresql://<external-url-tu-render>"
+     npm run prisma:seed
+     ```
 
 > **Lưu ý gói miễn phí Render:** Web service gói Free sẽ tự ngủ sau ~15 phút không có truy cập (request đầu tiên sau khi ngủ mất ~30–50 giây để khởi động lại), và PostgreSQL gói Free có thời hạn sử dụng theo chính sách của Render.
 
-### 2. Frontend trên Vercel (`frontend/vercel.json`)
-1. Đăng nhập [Vercel](https://vercel.com), chọn **Add New → Project** và trỏ **Root Directory** về `frontend`.
-2. Thêm biến môi trường `VITE_API_URL` trỏ tới backend Render (ví dụ `https://eduflow-api.onrender.com/api`).
-3. File `frontend/vercel.json` đã cấu hình rewrite mọi đường dẫn về `/index.html` cho React Router.
-4. **Kiểm tra Refresh Token Cookie giữa 2 domain:** Backend đặt `httpOnly`, `Secure`, `SameSite=None` trong `NODE_ENV=production` và bật `trust proxy` cho Render; `FRONTEND_URL` phải khớp chính xác origin `https://...vercel.app` để trình duyệt gửi cookie qua CORS.
+### 3. Frontend trên Vercel (`frontend/vercel.json`)
+1. Mở [frontend/vercel.json](frontend/vercel.json) và đảm bảo dòng `destination` trong rule `/api/:path*` trỏ đúng URL backend Render của bạn (mặc định `https://eduflow-api.onrender.com/api/:path*`).
+2. Đăng nhập [Vercel](https://vercel.com), chọn **Add New → Project**, đặt **Root Directory** là `frontend`.
+3. Đặt biến môi trường `VITE_API_URL=/api` (hoặc để mặc định `/api`) rồi bấm **Deploy**.
+4. **Cơ chế Cookie Refresh cùng origin (`SameSite=Lax`):** Vì mọi request `/api/*` đều đi qua proxy rewrite của Vercel trên cùng domain frontend, trình duyệt coi refresh token cookie là first-party (`httpOnly`, `Secure`, `SameSite=Lax`), không bị chặn bởi chính sách third-party cookie.

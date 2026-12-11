@@ -126,22 +126,27 @@ export async function deleteDocument(req, res, next) {
 
 export async function downloadDocument(req, res, next) {
   try {
-    const { doc, localPath } =
+    const { doc, localPath, buffer, redirectUrl } =
       await partnershipsService.getDocumentDownloadInfo(
         req.user,
         req.params.id,
         req.params.docId
       );
 
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`
+    );
+
     if (localPath) {
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`
-      );
       return res.download(localPath, doc.fileName);
     }
+    if (buffer) {
+      res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream');
+      return res.send(buffer);
+    }
 
-    return res.redirect(doc.fileUrl);
+    return res.redirect(redirectUrl || doc.fileUrl);
   } catch (err) {
     next(err);
   }

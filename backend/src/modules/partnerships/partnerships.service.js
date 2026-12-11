@@ -2,7 +2,7 @@ import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../middlewares/errorHandler.js';
 import {
   deleteStoredFile,
-  resolveLocalFilePath,
+  getDownloadPayload,
   uploadValidatedFile,
 } from '../../services/storage/storageService.js';
 
@@ -430,6 +430,6 @@ export async function getDocumentDownloadInfo(user, partnershipId, docId) {
     throw new AppError('Không tìm thấy tài liệu.', 404);
   }
 
-  const localPath = resolveLocalFilePath(doc.fileUrl);
-  return { doc, localPath };
+  const downloadPayload = await getDownloadPayload(doc.fileUrl);
+  return { doc, ...downloadPayload };
 }

@@ -2,7 +2,7 @@ import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../middlewares/errorHandler.js';
 import {
   deleteStoredFile,
-  resolveLocalFilePath,
+  getDownloadPayload,
   uploadValidatedFile,
 } from '../../services/storage/storageService.js';
 
@@ -343,8 +343,8 @@ export async function getCVDownloadInfo(user, cvId) {
     throw new AppError('Bạn không có quyền tải CV này.', 403);
   }
 
-  const localPath = resolveLocalFilePath(cv.fileUrl);
-  return { cv, localPath };
+  const downloadPayload = await getDownloadPayload(cv.fileUrl);
+  return { cv, ...downloadPayload };
 }
 
 // ==========================================

@@ -78,6 +78,75 @@ const localProvider = {
   },
 };
 
+function getSupabaseConfig() {
+  const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'eduflow-files';
+  if (!supabaseUrl || !serviceKey) {
+    throw new AppError(
+      'Thiếu cấu hình SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY.',
+      500
+    );
+  }
+  return { supabaseUrl, serviceKey, bucket };
+}
+
+function parseSupabaseUri(fileUrl) {
+  if (!fileUrl || !fileUrl.startsWith('supabase://')) return null;
+  const withoutScheme = fileUrl.slice('supabase://'.length);
+  const slashIdx = withoutScheme.indexOf('/');
+  if (slashIdx <= 0) return null;
+  return {
+    bucket: withoutScheme.slice(0, slashIdx),
+    objectPath: withoutScheme.slice(slashIdx + 1),
+  };
+}
+
+const supabaseProvider = {
+  async upload({ buffer, ext, mimeType, folder = 'general' }) {
+    const { supabaseUrl, serviceKey, bucket } = getSupabaseConfig();
+    const safeFolder = folder.replace(/[^a-zA-Z0-9_/-]/g, '');
+    const objectPath = `${safeFolder}/${crypto.randomUUID()}.${ext}`;
+
+    const res = await fetch(
+      `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': mimeType,
+          'x-upsert': 'false',
+        },
+        body: buffer,
+      }
+    );
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new AppError(
+        `Không thể tải tệp lên Supabase Storage: ${errBody}`,
+        502
+      );
+    }
+
+    // Store private URI (never expose a public URL)
+    return { fileUrl: `supabase://${bucket}/${objectPath}` };
+  },
+
+  async remove(fileUrl) {
+    const parsed = parseSupabaseUri(fileUrl);
+    if (!parsed) return;
+    const { supabaseUrl, serviceKey } = getSupabaseConfig();
+    await fetch(
+      `${supabaseUrl}/storage/v1/object/${parsed.bucket}/${parsed.objectPath}`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${serviceKey}` },
+      }
+    ).catch(() => {});
+  },
+};
+
 const cloudinaryProvider = {
   async upload({ buffer, ext, mimeType, folder = 'general' }) {
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
@@ -125,53 +194,6 @@ const cloudinaryProvider = {
 
     return { fileUrl: data.secure_url };
   },
-
-  async remove() {
-    // Optional cleanup; retained safely on external storage
-  },
-};
-
-const supabaseProvider = {
-  async upload({ buffer, ext, mimeType, folder = 'general' }) {
-    const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'eduflow-files';
-    if (!supabaseUrl || !serviceKey) {
-      throw new AppError(
-        'Thiếu cấu hình SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY.',
-        500
-      );
-    }
-
-    const safeFolder = folder.replace(/[^a-zA-Z0-9_/-]/g, '');
-    const objectPath = `${safeFolder}/${crypto.randomUUID()}.${ext}`;
-    const res = await fetch(
-      `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          'Content-Type': mimeType,
-          'x-upsert': 'false',
-        },
-        body: buffer,
-      }
-    );
-
-    if (!res.ok) {
-      const errBody = await res.text();
-      throw new AppError(
-        `Không thể tải tệp lên Supabase Storage: ${errBody}`,
-        502
-      );
-    }
-
-    return { fileUrl: `${supabaseUrl}/storage/v1/object/public/${bucket}/${objectPath}` };
-  },
-
-  async remove() {
-    // Optional cleanup
-  },
 };
 
 export function resolveLocalFilePath(fileUrl) {
@@ -186,8 +208,8 @@ export function resolveLocalFilePath(fileUrl) {
 
 function getProvider() {
   const providerName = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
-  if (providerName === 'cloudinary') return cloudinaryProvider;
   if (providerName === 'supabase') return supabaseProvider;
+  if (providerName === 'cloudinary') return cloudinaryProvider;
   return localProvider;
 }
 
@@ -203,6 +225,57 @@ export async function uploadValidatedFile({ buffer, originalName, folder }) {
 }
 
 export async function deleteStoredFile(fileUrl) {
-  if (!fileUrl || !fileUrl.startsWith('local://')) return;
-  return localProvider.remove(fileUrl);
+  if (!fileUrl) return;
+  if (fileUrl.startsWith('local://')) {
+    return localProvider.remove(fileUrl);
+  }
+  if (fileUrl.startsWith('supabase://')) {
+    return supabaseProvider.remove(fileUrl);
+  }
+}
+
+export async function getDownloadPayload(fileUrl) {
+  if (fileUrl.startsWith('local://')) {
+    return { localPath: resolveLocalFilePath(fileUrl) };
+  }
+
+  if (fileUrl.startsWith('supabase://')) {
+    const parsed = parseSupabaseUri(fileUrl);
+    if (!parsed) {
+      throw new AppError('Đường dẫn tệp lưu trữ không hợp lệ.', 400);
+    }
+    const { supabaseUrl, serviceKey } = getSupabaseConfig();
+
+    // Generate short-lived signed URL (60s) on the private bucket, then fetch via backend
+    const signRes = await fetch(
+      `${supabaseUrl}/storage/v1/object/sign/${parsed.bucket}/${parsed.objectPath}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ expiresIn: 60 }),
+      }
+    );
+
+    if (!signRes.ok) {
+      throw new AppError('Không thể tạo liên kết tải tệp từ Supabase.', 502);
+    }
+
+    const signData = await signRes.json();
+    const signedUrl = signData.signedURL?.startsWith('http')
+      ? signData.signedURL
+      : `${supabaseUrl}/storage/v1${signData.signedURL}`;
+
+    const fileRes = await fetch(signedUrl);
+    if (!fileRes.ok) {
+      throw new AppError('Không thể tải tệp từ Supabase Storage.', 502);
+    }
+
+    const arrayBuffer = await fileRes.arrayBuffer();
+    return { buffer: Buffer.from(arrayBuffer) };
+  }
+
+  return { redirectUrl: fileUrl };
 }

@@ -116,18 +116,23 @@ export async function deleteCV(req, res, next) {
 
 export async function downloadCV(req, res, next) {
   try {
-    const { cv, localPath } = await service.getCVDownloadInfo(
-      req.user,
-      req.params.id
+    const { cv, localPath, buffer, redirectUrl } =
+      await service.getCVDownloadInfo(req.user, req.params.id);
+
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename*=UTF-8''${encodeURIComponent(cv.fileName)}`
     );
+
     if (localPath) {
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename*=UTF-8''${encodeURIComponent(cv.fileName)}`
-      );
       return res.download(localPath, cv.fileName);
     }
-    return res.redirect(cv.fileUrl);
+    if (buffer) {
+      res.setHeader('Content-Type', cv.mimeType || 'application/octet-stream');
+      return res.send(buffer);
+    }
+
+    return res.redirect(redirectUrl || cv.fileUrl);
   } catch (err) {
     next(err);
   }
