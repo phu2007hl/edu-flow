@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { NAV_ITEMS } from '../../data/landingContent';
 import { getRoleHomePath, useAuth } from '../../features/auth/AuthContext';
 
-export function LandingHeader({ activeSection = 'trang-chu' }) {
+export function LandingHeader({ activeSection = 'trang-chu', onOpenAuthModal }) {
   const { user, isAuthenticated } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef(null);
@@ -75,14 +75,17 @@ export function LandingHeader({ activeSection = 'trang-chu' }) {
             </Link>
           ) : (
             <>
-              <Link to="/login" className="hidden sm:inline-flex">
-                <Button variant="outline" size="sm">
-                  Đăng nhập
-                </Button>
-              </Link>
-              <Link to="/register">
-                <Button size="sm">Đăng ký</Button>
-              </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden sm:inline-flex"
+                onClick={() => onOpenAuthModal?.('login')}
+              >
+                Đăng nhập
+              </Button>
+              <Button size="sm" onClick={() => onOpenAuthModal?.('register')}>
+                Đăng ký
+              </Button>
             </>
           )}
 
@@ -126,24 +129,27 @@ export function LandingHeader({ activeSection = 'trang-chu' }) {
           })}
           {!isAuthenticated && (
             <div className="pt-2 mt-2 border-t border-slate-100 flex gap-2 sm:hidden">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
+              <Button
+                variant="outline"
+                size="sm"
                 className="flex-1"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenAuthModal?.('login');
+                }}
               >
-                <Button variant="outline" size="sm" className="w-full">
-                  Đăng nhập
-                </Button>
-              </Link>
-              <Link
-                to="/register"
-                onClick={() => setMobileOpen(false)}
+                Đăng nhập
+              </Button>
+              <Button
+                size="sm"
                 className="flex-1"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenAuthModal?.('register');
+                }}
               >
-                <Button size="sm" className="w-full">
-                  Đăng ký
-                </Button>
-              </Link>
+                Đăng ký
+              </Button>
             </div>
           )}
         </nav>

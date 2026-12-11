@@ -10,11 +10,16 @@ import { AboutSection } from '../../sections/landing/AboutSection';
 import { FinalCtaSection } from '../../sections/landing/FinalCtaSection';
 import { LandingFooter } from '../../sections/landing/LandingFooter';
 import { SkillPassportModal } from '../../sections/landing/SkillPassportModal';
+import { AuthModal } from '../../features/auth/AuthModal';
 
 export function LandingPage() {
   const [activeSection, setActiveSection] = useState('trang-chu');
   const [passportModalOpen, setPassportModalOpen] = useState(false);
   const [activeRoleId, setActiveRoleId] = useState('school');
+  const [authModalState, setAuthModalState] = useState({
+    isOpen: false,
+    mode: 'login',
+  });
 
   useEffect(() => {
     const sectionIds = NAV_ITEMS.map((item) => item.id);
@@ -46,7 +51,10 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <LandingHeader activeSection={activeSection} />
+      <LandingHeader
+        activeSection={activeSection}
+        onOpenAuthModal={(mode) => setAuthModalState({ isOpen: true, mode })}
+      />
       <main className="flex-1">
         <HeroSection onOpenSamplePassport={() => setPassportModalOpen(true)} />
         <QuizSection onOpenSamplePassport={() => setPassportModalOpen(true)} />
@@ -59,12 +67,21 @@ export function LandingPage() {
           onChangeRole={setActiveRoleId}
         />
         <AboutSection />
-        <FinalCtaSection />
+        <FinalCtaSection
+          onOpenRegister={() =>
+            setAuthModalState({ isOpen: true, mode: 'register' })
+          }
+        />
       </main>
       <LandingFooter />
       <SkillPassportModal
         isOpen={passportModalOpen}
         onClose={() => setPassportModalOpen(false)}
+      />
+      <AuthModal
+        isOpen={authModalState.isOpen}
+        initialMode={authModalState.mode}
+        onClose={() => setAuthModalState((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );
