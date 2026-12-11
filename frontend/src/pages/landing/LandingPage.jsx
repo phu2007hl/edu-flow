@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { NAV_ITEMS } from '../../data/landingContent';
 import { LandingHeader } from '../../sections/landing/LandingHeader';
 import { HeroSection } from '../../sections/landing/HeroSection';
@@ -13,13 +14,25 @@ import { SkillPassportModal } from '../../sections/landing/SkillPassportModal';
 import { AuthModal } from '../../features/auth/AuthModal';
 
 export function LandingPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState('trang-chu');
   const [passportModalOpen, setPassportModalOpen] = useState(false);
   const [activeRoleId, setActiveRoleId] = useState('school');
-  const [authModalState, setAuthModalState] = useState({
-    isOpen: false,
-    mode: 'login',
+  const [authModalState, setAuthModalState] = useState(() => {
+    const authParam = searchParams.get('auth');
+    if (authParam === 'login' || authParam === 'register') {
+      return { isOpen: true, mode: authParam };
+    }
+    return { isOpen: false, mode: 'login' };
   });
+
+  useEffect(() => {
+    const authParam = searchParams.get('auth');
+    if (authParam === 'login' || authParam === 'register') {
+      setAuthModalState({ isOpen: true, mode: authParam });
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     const sectionIds = NAV_ITEMS.map((item) => item.id);
