@@ -44,12 +44,36 @@ async function main() {
     create: {
       email: 'admin@eduflow.vn',
       passwordHash: demoPasswordHash,
-      fullName: 'Quản trị viên Hệ thống (Mẫu)',
+      fullName: 'Quản trị viên Demo (Mẫu)',
       role: 'ADMIN',
       status: 'ACTIVE',
       isDemo: true,
     },
   });
+
+  // Tài khoản Admin thật (chỉ tạo khi có biến môi trường ADMIN_SEED_EMAIL & ADMIN_SEED_PASSWORD)
+  const realAdminEmail = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase();
+  const realAdminPassword = process.env.ADMIN_SEED_PASSWORD;
+  if (realAdminEmail && realAdminPassword && realAdminPassword.length >= 8) {
+    const realAdminHash = await bcrypt.hash(realAdminPassword, 12);
+    await prisma.user.upsert({
+      where: { email: realAdminEmail },
+      update: {
+        passwordHash: realAdminHash,
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        isDemo: false,
+      },
+      create: {
+        email: realAdminEmail,
+        passwordHash: realAdminHash,
+        fullName: process.env.ADMIN_SEED_NAME?.trim() || 'Quản trị viên Hệ thống',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        isDemo: false,
+      },
+    });
+  }
 
   const schoolUser = await prisma.user.upsert({
     where: { email: 'school.demo@eduflow.vn' },

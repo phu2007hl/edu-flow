@@ -3,6 +3,7 @@ import { Mail } from 'lucide-react';
 import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { useAuth } from '../../../features/auth/AuthContext';
 import { fetchAdminLeads } from '../../../features/stage4/stage4Api';
 
 const ROLE_LABELS = {
@@ -13,6 +14,7 @@ const ROLE_LABELS = {
 };
 
 export function AdminLeadsPage() {
+  const { user: currentUser } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,6 +48,12 @@ export function AdminLeadsPage() {
           Danh sách tổ chức và cá nhân gửi yêu cầu tư vấn từ trang chủ EduFlow.
         </p>
       </div>
+
+      {currentUser?.isDemo && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-800">
+          Tài khoản <strong>Admin demo</strong> không hiển thị thông tin Lead tư vấn thực tế để bảo vệ dữ liệu khách hàng.
+        </div>
+      )}
 
       {error && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-700">

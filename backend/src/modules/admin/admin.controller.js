@@ -16,7 +16,7 @@ export async function overview(_req, res, next) {
 
 export async function listUsers(req, res, next) {
   try {
-    const items = await service.listUsers(req.query);
+    const items = await service.listUsers(req.query, req.user);
     return res.json({ success: true, data: { items } });
   } catch (err) {
     next(err);
@@ -54,7 +54,7 @@ export async function updateUserRole(req, res, next) {
 
 export async function listOrganizations(req, res, next) {
   try {
-    const items = await service.listOrganizations(req.query);
+    const items = await service.listOrganizations(req.query, req.user);
     return res.json({ success: true, data: { items } });
   } catch (err) {
     next(err);
@@ -64,7 +64,11 @@ export async function listOrganizations(req, res, next) {
 export async function reviewOrganization(req, res, next) {
   try {
     const { decision } = reviewOrgSchema.parse(req.body);
-    const org = await service.reviewOrganization(req.params.id, decision);
+    const org = await service.reviewOrganization(
+      req.user,
+      req.params.id,
+      decision
+    );
     return res.json({
       success: true,
       message:
@@ -78,9 +82,9 @@ export async function reviewOrganization(req, res, next) {
   }
 }
 
-export async function listLeads(_req, res, next) {
+export async function listLeads(req, res, next) {
   try {
-    const items = await service.listLeads();
+    const items = await service.listLeads(req.user);
     return res.json({ success: true, data: { items } });
   } catch (err) {
     next(err);

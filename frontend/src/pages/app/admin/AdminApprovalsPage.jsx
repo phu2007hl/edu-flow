@@ -5,6 +5,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Toast } from '../../../components/ui/Toast';
+import { useAuth } from '../../../features/auth/AuthContext';
 import {
   fetchAdminOrganizations,
   reviewAdminOrganization,
@@ -17,6 +18,7 @@ const STATUS_BADGE = {
 };
 
 export function AdminApprovalsPage() {
+  const { user: currentUser } = useAuth();
   const [toast, setToast] = useState(null);
   const showToast = (message, type = 'success') => setToast({ message, type });
   const [items, setItems] = useState([]);
@@ -95,6 +97,12 @@ export function AdminApprovalsPage() {
         </div>
       </div>
 
+      {currentUser?.isDemo && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-800">
+          Bạn đang dùng tài khoản <strong>Admin demo</strong> (chỉ xem dữ liệu mẫu). Thao tác duyệt hoặc từ chối tổ chức bị vô hiệu hóa.
+        </div>
+      )}
+
       {error && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-700">
           {error}
@@ -138,7 +146,7 @@ export function AdminApprovalsPage() {
                   <div className="flex items-center gap-2">
                     <Button
                       size="sm"
-                      disabled={busyId === org.id}
+                      disabled={currentUser?.isDemo || busyId === org.id}
                       onClick={() => handleReview(org, 'APPROVED')}
                     >
                       <CheckCircle2 className="w-4 h-4" /> Duyệt
@@ -146,7 +154,7 @@ export function AdminApprovalsPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={busyId === org.id}
+                      disabled={currentUser?.isDemo || busyId === org.id}
                       onClick={() => handleReview(org, 'REJECTED')}
                     >
                       <XCircle className="w-4 h-4" /> Từ chối

@@ -1,6 +1,15 @@
 import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../middlewares/errorHandler.js';
 
+function assertRealAdmin(adminUser) {
+  if (adminUser?.isDemo) {
+    throw new AppError(
+      'Tài khoản Admin demo chỉ được phép xem dữ liệu mẫu, không thể thay đổi dữ liệu hệ thống.',
+      403
+    );
+  }
+}
+
 export async function getAdminOverview() {
   const [
     totalUsers,
@@ -28,12 +37,13 @@ export async function getAdminOverview() {
   };
 }
 
-export async function listUsers(query = {}) {
+export async function listUsers(query = {}, adminUser = null) {
   const { q = '', role = '', status = '' } = query;
   const trimmedQ = q.trim();
 
   return prisma.user.findMany({
     where: {
+      ...(adminUser?.isDemo ? { isDemo: true } : {}),
       ...(role ? { role } : {}),
       ...(status ? { status } : {}),
       ...(trimmedQ
@@ -62,18 +72,13 @@ export async function listUsers(query = {}) {
 }
 
 export async function updateUserStatus(adminUser, targetUserId, status) {
+  assertRealAdmin(adminUser);
   if (adminUser.id === targetUserId) {
     throw new AppError('Không thể tự khóa tài khoản đang đăng nhập.', 400);
   }
   const target = await prisma.user.findUnique({ where: { id: targetUserId } });
   if (!target) {
     throw new AppError('Không tìm thấy tài khoản.', 404);
-  }
-  if (adminUser.isDemo && target.isDemo) {
-    throw new AppError(
-      'Tài khoản demo không được phép khóa tài khoản demo mẫu.',
-      403
-    );
   }
 
   return prisma.user.update({
@@ -84,18 +89,13 @@ export async function updateUserStatus(adminUser, targetUserId, status) {
 }
 
 export async function updateUserRole(adminUser, targetUserId, role) {
+  assertRealAdmin(adminUser);
   if (adminUser.id === targetUserId && role !== 'ADMIN') {
     throw new AppError('Không thể tự hạ quyền tài khoản đang đăng nhập.', 400);
   }
   const target = await prisma.user.findUnique({ where: { id: targetUserId } });
   if (!target) {
     throw new AppError('Không tìm thấy tài khoản.', 404);
-  }
-  if (adminUser.isDemo && target.isDemo) {
-    throw new AppError(
-      'Tài khoản demo không được phép đổi vai trò tài khoản demo mẫu.',
-      403
-    );
   }
 
   return prisma.user.update({
@@ -105,10 +105,11 @@ export async function updateUserRole(adminUser, targetUserId, role) {
   });
 }
 
-export async function listOrganizations(query = {}) {
+export async function listOrganizations(query = {}, adminUser = null) {
   const { status = '' } = query;
   return prisma.organization.findMany({
     where: {
+      ...(adminUser?.isDemo ? { isDemo: true } : {}),
       ...(status ? { status } : {}),
     },
     include: {
@@ -127,7 +128,8 @@ export async function listOrganizations(query = {}) {
   });
 }
 
-export async function reviewOrganization(orgId, decision) {
+export async function reviewOrganization(adminUser, orgId, decision) {
+  assertRealAdmin(adminUser);
   const org = await prisma.organization.findUnique({ where: { id: orgId } });
   if (!org) {
     throw new AppError('Không tìm thấy tổ chức.', 404);
@@ -155,7 +157,10 @@ export async function reviewOrganization(orgId, decision) {
   });
 }
 
-export async function listLeads() {
+export async function listLeads(adminUser = null) {
+  if (adminUser?.isDemo) {
+    return [];
+  }
   return prisma.lead.findMany({
     orderBy: { createdAt: 'desc' },
   });

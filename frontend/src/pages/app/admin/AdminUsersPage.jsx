@@ -102,6 +102,12 @@ export function AdminUsersPage() {
         </p>
       </div>
 
+      {currentUser?.isDemo && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-800">
+          Bạn đang dùng tài khoản <strong>Admin demo</strong> (chỉ xem dữ liệu mẫu). Các thao tác khóa/mở khóa và đổi vai trò bị vô hiệu hóa để không ảnh hưởng tới hệ thống.
+        </div>
+      )}
+
       <Card className="p-4">
         <div className="grid sm:grid-cols-3 gap-3">
           <div className="relative">
@@ -195,7 +201,7 @@ export function AdminUsersPage() {
                       <td className="px-4 py-3">
                         <select
                           value={item.role}
-                          disabled={isSelf || busyId === item.id}
+                          disabled={isSelf || currentUser?.isDemo || busyId === item.id}
                           onChange={(e) => handleRoleChange(item, e.target.value)}
                           aria-label={`Vai trò của ${item.fullName}`}
                           className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white disabled:opacity-60"
@@ -214,7 +220,7 @@ export function AdminUsersPage() {
                         <Button
                           size="sm"
                           variant={item.status === 'LOCKED' ? 'secondary' : 'outline'}
-                          disabled={isSelf || busyId === item.id}
+                          disabled={isSelf || currentUser?.isDemo || busyId === item.id}
                           onClick={() => handleToggleLock(item)}
                         >
                           {item.status === 'LOCKED' ? (

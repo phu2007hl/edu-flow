@@ -1,11 +1,13 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import app from '../src/app.js';
 import { prisma } from '../src/config/prisma.js';
 
 describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messaging & Meetings', () => {
-  let adminToken = '';
+  let demoAdminToken = '';
+  let realAdminToken = '';
   let schoolToken = '';
   let companyToken = '';
   let studentToken = '';
@@ -19,14 +21,34 @@ describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messag
   let createdConvId = null;
 
   before(async () => {
-    const [adminRes, schoolRes, companyRes, studentRes] = await Promise.all([
-      request(app).post('/api/auth/demo-login').send({ role: 'ADMIN' }),
-      request(app).post('/api/auth/demo-login').send({ role: 'SCHOOL' }),
-      request(app).post('/api/auth/demo-login').send({ role: 'COMPANY' }),
-      request(app).post('/api/auth/demo-login').send({ role: 'STUDENT' }),
-    ]);
+    const realAdminEmail = `real-admin-${Date.now()}@example.com`;
+    const realAdminPass = 'RealAdminPass123!';
+    createdUserEmails.push(realAdminEmail);
+    const passwordHash = await bcrypt.hash(realAdminPass, 10);
+    await prisma.user.create({
+      data: {
+        email: realAdminEmail,
+        passwordHash,
+        fullName: 'Quản trị viên Thật (Test)',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        isDemo: false,
+      },
+    });
 
-    adminToken = adminRes.body.data.accessToken;
+    const [adminRes, realAdminLoginRes, schoolRes, companyRes, studentRes] =
+      await Promise.all([
+        request(app).post('/api/auth/demo-login').send({ role: 'ADMIN' }),
+        request(app)
+          .post('/api/auth/login')
+          .send({ email: realAdminEmail, password: realAdminPass }),
+        request(app).post('/api/auth/demo-login').send({ role: 'SCHOOL' }),
+        request(app).post('/api/auth/demo-login').send({ role: 'COMPANY' }),
+        request(app).post('/api/auth/demo-login').send({ role: 'STUDENT' }),
+      ]);
+
+    demoAdminToken = adminRes.body.data.accessToken;
+    realAdminToken = realAdminLoginRes.body.data.accessToken;
     schoolToken = schoolRes.body.data.accessToken;
     companyToken = companyRes.body.data.accessToken;
     studentToken = studentRes.body.data.accessToken;
@@ -72,7 +94,7 @@ describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messag
     assert.equal(res.status, 403);
   });
 
-  it('4a: Admin duyệt tổ chức PENDING kích hoạt tài khoản đi kèm & xem Lead', async () => {
+  it('4a: Admin Demo chỉ được xem (403 khi ghi, không thấy Lead thật); Admin thật duyệt tổ chức & xem Lead', async () => {
     const email = `pending-co-${Date.now()}@example.com`;
     createdUserEmails.push(email);
 
@@ -90,15 +112,35 @@ describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messag
       createdOrgIds.push(createdUser.organizationId);
     }
 
+    // Demo Admin bị chặn 403 khi duyệt tổ chức hoặc khóa tài khoản, và không thấy Lead thật
+    const demoApprove = await request(app)
+      .patch(`/api/admin/organizations/${createdUser.organizationId}/review`)
+      .set('Authorization', `Bearer ${demoAdminToken}`)
+      .send({ decision: 'APPROVED' });
+    assert.equal(demoApprove.status, 403);
+
+    const demoLock = await request(app)
+      .patch(`/api/admin/users/${createdUser.id}/status`)
+      .set('Authorization', `Bearer ${demoAdminToken}`)
+      .send({ status: 'LOCKED' });
+    assert.equal(demoLock.status, 403);
+
+    const demoLeads = await request(app)
+      .get('/api/admin/leads')
+      .set('Authorization', `Bearer ${demoAdminToken}`);
+    assert.equal(demoLeads.status, 200);
+    assert.equal(demoLeads.body.data.items.length, 0);
+
+    // Admin thật duyệt được tổ chức, khóa tài khoản & xem Lead
     const orgsRes = await request(app)
       .get('/api/admin/organizations?status=PENDING')
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set('Authorization', `Bearer ${realAdminToken}`);
     assert.equal(orgsRes.status, 200);
     assert.ok(orgsRes.body.data.items.some((o) => o.id === createdUser.organizationId));
 
     const approveRes = await request(app)
       .patch(`/api/admin/organizations/${createdUser.organizationId}/review`)
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Authorization', `Bearer ${realAdminToken}`)
       .send({ decision: 'APPROVED' });
     assert.equal(approveRes.status, 200);
 
@@ -107,7 +149,7 @@ describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messag
 
     const lockRes = await request(app)
       .patch(`/api/admin/users/${createdUser.id}/status`)
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Authorization', `Bearer ${realAdminToken}`)
       .send({ status: 'LOCKED' });
     assert.equal(lockRes.status, 200);
     assert.equal(lockRes.body.data.user.status, 'LOCKED');
@@ -126,7 +168,7 @@ describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messag
 
     const adminLeadsRes = await request(app)
       .get('/api/admin/leads')
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set('Authorization', `Bearer ${realAdminToken}`);
     assert.equal(adminLeadsRes.status, 200);
     assert.ok(adminLeadsRes.body.data.items.length >= 1);
   });
