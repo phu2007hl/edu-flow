@@ -104,9 +104,9 @@ export function AppLayout() {
   }, [user?.id, user?.role]);
 
   useEffect(() => {
-    void fetchNotifications();
+    fetchNotifications().catch(() => {});
     const timer = setInterval(() => {
-      void fetchNotifications();
+      fetchNotifications().catch(() => {});
     }, 30000);
     return () => clearInterval(timer);
   }, [fetchNotifications]);
@@ -223,7 +223,9 @@ export function AppLayout() {
       <div className="p-3 border-t border-slate-800">
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => {
+            handleLogout().catch(() => {});
+          }}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition"
         >
           <LogOut className="w-4 h-4" aria-hidden="true" />
@@ -279,7 +281,7 @@ export function AppLayout() {
                 onClick={() => {
                   const next = !notifOpen;
                   setNotifOpen(next);
-                  if (next) void fetchNotifications();
+                  if (next) fetchNotifications().catch(() => {});
                 }}
                 className="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 aria-label="Thông báo"
@@ -302,7 +304,9 @@ export function AppLayout() {
                     {unreadCount > 0 && (
                       <button
                         type="button"
-                        onClick={handleMarkAllRead}
+                        onClick={() => {
+                          handleMarkAllRead().catch(() => {});
+                        }}
                         className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
@@ -328,7 +332,7 @@ export function AppLayout() {
                           key={item.id}
                           type="button"
                           onClick={() => {
-                            if (!item.isRead) void handleMarkRead(item.id);
+                            if (!item.isRead) handleMarkRead(item.id).catch(() => {});
                             if (item.link) {
                               setNotifOpen(false);
                               navigate(item.link);
