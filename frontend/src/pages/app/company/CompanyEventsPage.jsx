@@ -16,6 +16,7 @@ const STATUS_BADGE = {
   PUBLISHED: { label: 'Đã công bố', variant: 'accent' },
   COMPLETED: { label: 'Đã kết thúc', variant: 'neutral' },
   CANCELLED: { label: 'Đã hủy', variant: 'danger' },
+  REJECTED: { label: 'Bị từ chối', variant: 'danger' },
 };
 
 const proposalSchema = z.object({
@@ -166,6 +167,11 @@ export function CompanyEventsPage() {
                   {new Date(ev.startAt).toLocaleString('vi-VN')} •{' '}
                   {ev.location || 'Thỏa thuận địa điểm với Khoa'}
                 </p>
+                {ev.status === 'REJECTED' && ev.rejectionReason && (
+                  <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 inline-block">
+                    Lý do từ chối: {ev.rejectionReason}
+                  </p>
+                )}
               </div>
             );
           })}

@@ -8,6 +8,7 @@ export default [
       ecmaVersion: 2024,
       sourceType: 'module',
       globals: {
+        Buffer: 'readonly',
         console: 'readonly',
         process: 'readonly',
         URL: 'readonly',

@@ -27,6 +27,7 @@ import {
   updateApplicationStatus,
   updateJob,
 } from '../../../features/recruitment/recruitmentApi';
+import { createInternshipEvaluation } from '../../../features/passport/passportApi';
 
 const JOB_STATUS_INFO = {
   PENDING: { label: 'Chờ Khoa duyệt', variant: 'warning' },
@@ -80,6 +81,12 @@ export function CompanyJobsPage() {
   const [applicantsJob, setApplicantsJob] = useState(null);
   const [applicants, setApplicants] = useState([]);
   const [loadingApplicants, setLoadingApplicants] = useState(false);
+
+  const [evalTarget, setEvalTarget] = useState(null);
+  const [evalRating, setEvalRating] = useState(5);
+  const [evalPeriod, setEvalPeriod] = useState('');
+  const [evalComment, setEvalComment] = useState('');
+  const [isEvaluating, setIsEvaluating] = useState(false);
 
   const loadJobs = useCallback(async () => {
     setIsLoading(true);
@@ -225,6 +232,41 @@ export function CompanyJobsPage() {
         message: err.message || 'Không thể cập nhật trạng thái.',
         type: 'error',
       });
+    }
+  }
+
+  async function handleEvaluationSubmit(e) {
+    e.preventDefault();
+    if (evalComment.trim().length < 5) {
+      setToast({
+        message: 'Vui lòng nhập nhận xét thực tập (tối thiểu 5 ký tự).',
+        type: 'error',
+      });
+      return;
+    }
+    setIsEvaluating(true);
+    try {
+      await createInternshipEvaluation({
+        studentId: evalTarget.student.id,
+        rating: Number(evalRating),
+        comment: evalComment.trim(),
+        period: evalPeriod.trim(),
+      });
+      setToast({
+        message:
+          'Đã gửi đánh giá thực tập và ghi nhận minh chứng xác thực lên Skill Passport.',
+        type: 'success',
+      });
+      setEvalTarget(null);
+      setEvalComment('');
+      setEvalPeriod('');
+    } catch (err) {
+      setToast({
+        message: err.message || 'Không thể gửi đánh giá.',
+        type: 'error',
+      });
+    } finally {
+      setIsEvaluating(false);
     }
   }
 
@@ -548,11 +590,86 @@ export function CompanyJobsPage() {
                       </option>
                     ))}
                   </select>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEvalTarget(app);
+                      setEvalRating(5);
+                      setEvalPeriod('');
+                      setEvalComment('');
+                    }}
+                  >
+                    Đánh giá
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
         )}
+      </Modal>
+
+      {/* Modal đánh giá thực tập */}
+      <Modal
+        isOpen={Boolean(evalTarget)}
+        onClose={() => setEvalTarget(null)}
+        title={`Đánh giá thực tập: ${evalTarget?.student?.fullName || ''}`}
+      >
+        <form onSubmit={handleEvaluationSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="evalRating"
+                className="block text-sm font-medium text-brand-text mb-1.5"
+              >
+                Mức độ hoàn thành (1–5)
+              </label>
+              <select
+                id="evalRating"
+                value={evalRating}
+                onChange={(e) => setEvalRating(Number(e.target.value))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none"
+              >
+                <option value={5}>5 / 5 – Xuất sắc</option>
+                <option value={4}>4 / 5 – Tốt</option>
+                <option value={3}>3 / 5 – Đạt yêu cầu</option>
+                <option value={2}>2 / 5 – Cần cải thiện</option>
+                <option value={1}>1 / 5 – Chưa đạt</option>
+              </select>
+            </div>
+            <Input
+              label="Kỳ thực tập"
+              name="evalPeriod"
+              placeholder="VD: Hè 2026 (3 tháng)"
+              value={evalPeriod}
+              onChange={(e) => setEvalPeriod(e.target.value)}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="evalComment"
+              className="block text-sm font-medium text-brand-text mb-1.5"
+            >
+              Nhận xét chi tiết (tự động gắn vào Skill Passport)
+            </label>
+            <textarea
+              id="evalComment"
+              rows={3}
+              placeholder="Nhận xét về thái độ, kỹ năng chuyên môn và kết quả công việc..."
+              value={evalComment}
+              onChange={(e) => setEvalComment(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setEvalTarget(null)}>
+              Hủy
+            </Button>
+            <Button type="submit" isLoading={isEvaluating}>
+              Gửi đánh giá
+            </Button>
+          </div>
+        </form>
       </Modal>
 
       <Toast

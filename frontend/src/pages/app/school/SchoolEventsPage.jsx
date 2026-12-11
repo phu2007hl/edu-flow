@@ -22,8 +22,10 @@ import { useAuth } from '../../../features/auth/AuthContext';
 import {
   createEvent,
   deleteEvent,
+  fetchEventQrToken,
   fetchEventRegistrations,
   fetchEvents,
+  manualCheckinStudent,
   updateEvent,
 } from '../../../features/events/eventsApi';
 
@@ -32,6 +34,7 @@ const STATUS_BADGE = {
   PUBLISHED: { label: 'Đang mở đăng ký', variant: 'accent' },
   COMPLETED: { label: 'Đã kết thúc', variant: 'neutral' },
   CANCELLED: { label: 'Đã hủy', variant: 'danger' },
+  REJECTED: { label: 'Đã từ chối', variant: 'danger' },
 };
 
 const eventSchema = z.object({
@@ -71,6 +74,12 @@ export function SchoolEventsPage() {
 
   const [qrEvent, setQrEvent] = useState(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [qrToken, setQrToken] = useState('');
+  const [qrSecondsLeft, setQrSecondsLeft] = useState(60);
+
+  const [rejectEventTarget, setRejectEventTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejectError, setRejectError] = useState('');
 
   const [regsEvent, setRegsEvent] = useState(null);
   const [registrations, setRegistrations] = useState([]);
@@ -156,11 +165,78 @@ export function SchoolEventsPage() {
     }
   }
 
+  const refreshQr = useCallback(async (evId) => {
+    try {
+      const res = await fetchEventQrToken(evId);
+      const { token, expiresInSeconds } = res.data;
+      setQrToken(token);
+      setQrSecondsLeft(expiresInSeconds);
+      const checkinUrl = `${window.location.origin}/app/student/events?checkin=${token}`;
+      const url = await QRCode.toDataURL(checkinUrl, { width: 260, margin: 2 });
+      setQrDataUrl(url);
+    } catch (err) {
+      setToast({
+        message: err.message || 'Không thể tạo mã QR điểm danh.',
+        type: 'error',
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!qrEvent) return undefined;
+    const timer = setInterval(() => {
+      setQrSecondsLeft((prev) => {
+        if (prev <= 1) {
+          refreshQr(qrEvent.id);
+          return 60;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [qrEvent, refreshQr]);
+
   async function openQrModal(ev) {
     setQrEvent(ev);
-    const checkinUrl = `${window.location.origin}/app/student/events?checkin=${ev.qrCheckinToken}`;
-    const url = await QRCode.toDataURL(checkinUrl, { width: 260, margin: 2 });
-    setQrDataUrl(url);
+    await refreshQr(ev.id);
+  }
+
+  async function handleRejectProposal(e) {
+    e.preventDefault();
+    setRejectError('');
+    if (rejectReason.trim().length < 5) {
+      setRejectError('Vui lòng nhập lý do từ chối (tối thiểu 5 ký tự).');
+      return;
+    }
+    try {
+      await updateEvent(rejectEventTarget.id, {
+        status: 'REJECTED',
+        rejectionReason: rejectReason.trim(),
+      });
+      setToast({ message: 'Đã từ chối đề xuất sự kiện.', type: 'success' });
+      setRejectEventTarget(null);
+      setRejectReason('');
+      await loadEvents();
+    } catch (err) {
+      setRejectError(err.message || 'Không thể từ chối đề xuất.');
+    }
+  }
+
+  async function handleManualCheckin(studentUserId) {
+    try {
+      await manualCheckinStudent(regsEvent.id, studentUserId);
+      setToast({
+        message: 'Đã điểm danh thủ công và ghi nhận Skill Passport.',
+        type: 'success',
+      });
+      const res = await fetchEventRegistrations(regsEvent.id);
+      setRegistrations(res.data.items);
+    } catch (err) {
+      setToast({
+        message: err.message || 'Không thể điểm danh thủ công.',
+        type: 'error',
+      });
+    }
   }
 
   async function handleCopyToken(token) {
@@ -255,19 +331,35 @@ export function SchoolEventsPage() {
                   <p className="text-sm text-slate-600">
                     {formatDateTime(ev.startAt)} – {formatDateTime(ev.endAt)} •{' '}
                     {ev.location || 'Chưa ghi địa điểm'}
+                    {ev.capacity ? ` • Tối đa ${ev.capacity} chỗ` : ''}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {ev.status === 'DRAFT' && (
-                    <Button
-                      size="sm"
-                      disabled={lockedDemo}
-                      onClick={() => handlePublish(ev)}
-                    >
-                      <Check className="w-4 h-4" aria-hidden="true" />
-                      Công bố
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        disabled={lockedDemo}
+                        onClick={() => handlePublish(ev)}
+                      >
+                        <Check className="w-4 h-4" aria-hidden="true" />
+                        Công bố
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={lockedDemo}
+                        onClick={() => {
+                          setRejectEventTarget(ev);
+                          setRejectReason('');
+                          setRejectError('');
+                        }}
+                        className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                      >
+                        Từ chối
+                      </Button>
+                    </>
                   )}
                   {ev.status === 'PUBLISHED' && (
                     <Button
@@ -405,20 +497,23 @@ export function SchoolEventsPage() {
           )}
           <div className="w-full rounded-xl bg-background border border-slate-200 p-3 flex items-center justify-between gap-2">
             <span className="font-mono text-xs text-slate-700 truncate">
-              {qrEvent?.qrCheckinToken}
+              {qrToken}
             </span>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleCopyToken(qrEvent?.qrCheckinToken)}
+              onClick={() => handleCopyToken(qrToken)}
             >
               <Copy className="w-3.5 h-3.5" aria-hidden="true" />
               Sao chép mã
             </Button>
           </div>
+          <p className="text-xs font-semibold text-primary">
+            Mã QR tự đổi sau {qrSecondsLeft} giây (hiệu lực 60 giây)
+          </p>
           <p className="text-xs text-slate-500">
-            Sinh viên quét mã QR này hoặc nhập mã điểm danh tại mục Sự kiện để
-            ghi nhận tham gia.
+            Chỉ sinh viên đã đăng ký mới điểm danh được, trong khung giờ từ 15
+            phút trước khi bắt đầu đến khi kết thúc.
           </p>
         </div>
       </Modal>
@@ -453,13 +548,63 @@ export function SchoolEventsPage() {
                     {reg.user.major || 'Chưa rõ ngành'} • {reg.user.email}
                   </p>
                 </div>
-                <Badge variant={reg.checkedInAt ? 'accent' : 'neutral'}>
-                  {reg.checkedInAt ? 'Đã điểm danh' : 'Đã đăng ký'}
-                </Badge>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant={reg.checkedInAt ? 'accent' : 'neutral'}>
+                    {reg.checkedInAt ? 'Đã điểm danh' : 'Đã đăng ký'}
+                  </Badge>
+                  {!reg.checkedInAt && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleManualCheckin(reg.user.id)}
+                    >
+                      Điểm danh thủ công
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(rejectEventTarget)}
+        onClose={() => setRejectEventTarget(null)}
+        title={`Từ chối đề xuất: ${rejectEventTarget?.title || ''}`}
+      >
+        <form onSubmit={handleRejectProposal} className="space-y-4">
+          <div>
+            <label
+              htmlFor="eventRejectReason"
+              className="block text-sm font-medium text-brand-text mb-1.5"
+            >
+              Lý do từ chối
+            </label>
+            <textarea
+              id="eventRejectReason"
+              rows={3}
+              placeholder="VD: Trùng lịch thi học kỳ hoặc cần điều chỉnh thời gian..."
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none"
+            />
+            {rejectError && (
+              <p className="mt-1 text-xs text-rose-600">{rejectError}</p>
+            )}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setRejectEventTarget(null)}
+            >
+              Hủy
+            </Button>
+            <Button type="submit" variant="danger">
+              Xác nhận từ chối
+            </Button>
+          </div>
+        </form>
       </Modal>
 
       <Toast

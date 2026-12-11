@@ -10,19 +10,23 @@ import { RoleDashboardPlaceholder } from './pages/app/RoleDashboardPlaceholder';
 import { SchoolPartnershipsPage } from './pages/app/school/SchoolPartnershipsPage';
 import { SchoolJobsModerationPage } from './pages/app/school/SchoolJobsModerationPage';
 import { SchoolEventsPage } from './pages/app/school/SchoolEventsPage';
+import { SchoolPassportVerifyPage } from './pages/app/school/SchoolPassportVerifyPage';
 import { CompanyPartnershipsPage } from './pages/app/company/CompanyPartnershipsPage';
 import { CompanyJobsPage } from './pages/app/company/CompanyJobsPage';
 import { CompanyEventsPage } from './pages/app/company/CompanyEventsPage';
 import { StudentJobsPage } from './pages/app/student/StudentJobsPage';
 import { StudentEventsPage } from './pages/app/student/StudentEventsPage';
+import { StudentPassportPage } from './pages/app/student/StudentPassportPage';
+import { PublicPassportPage } from './pages/passport/PublicPassportPage';
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          {/* Public Landing */}
+          {/* Public Landing & Public Skill Passport */}
           <Route path="/" element={<LandingPage />} />
+          <Route path="/passport/:code" element={<PublicPassportPage />} />
 
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
@@ -55,13 +59,7 @@ export default function App() {
               />
               <Route
                 path="passports"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Xác thực Skill Passport"
-                    subtitle="Xác minh minh chứng năng lực của sinh viên."
-                    moduleName="Xác thực Skill Passport"
-                  />
-                }
+                element={<SchoolPassportVerifyPage />}
               />
               <Route
                 path="messages"
@@ -147,13 +145,7 @@ export default function App() {
               />
               <Route
                 path="passport"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Skill Passport"
-                    subtitle="Quản lý dự án, chứng chỉ, hoạt động và chia sẻ mã QR."
-                    moduleName="Skill Passport"
-                  />
-                }
+                element={<StudentPassportPage />}
               />
               <Route
                 path="jobs"

@@ -28,9 +28,26 @@ export const createEventSchema = z.object({
   schoolId: z.string().trim().optional().or(z.literal('')),
 });
 
-export const updateEventSchema = createEventSchema.partial().extend({
-  status: z.enum(['DRAFT', 'PUBLISHED', 'COMPLETED', 'CANCELLED']).optional(),
-});
+export const updateEventSchema = createEventSchema
+  .partial()
+  .extend({
+    status: z
+      .enum(['DRAFT', 'PUBLISHED', 'COMPLETED', 'CANCELLED', 'REJECTED'])
+      .optional(),
+    rejectionReason: z.string().trim().max(500).optional().or(z.literal('')),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.status === 'REJECTED' &&
+      (!data.rejectionReason || data.rejectionReason.trim().length < 5)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['rejectionReason'],
+        message: 'Vui lòng nhập lý do từ chối đề xuất (tối thiểu 5 ký tự).',
+      });
+    }
+  });
 
 export const checkinSchema = z.object({
   token: z

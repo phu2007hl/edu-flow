@@ -43,6 +43,16 @@ export function fetchEventRegistrations(id) {
   return apiRequest(`/events/${id}/registrations`);
 }
 
+export function fetchEventQrToken(id) {
+  return apiRequest(`/events/${id}/qr-token`);
+}
+
+export function manualCheckinStudent(eventId, userId) {
+  return apiRequest(`/events/${eventId}/registrations/${userId}/checkin`, {
+    method: 'POST',
+  });
+}
+
 export function checkinEventWithToken(token) {
   return apiRequest('/events/checkin', {
     method: 'POST',

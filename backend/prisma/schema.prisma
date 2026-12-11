@@ -56,6 +56,7 @@ enum EventStatus {
   PUBLISHED
   COMPLETED
   CANCELLED
+  REJECTED
 }
 
 enum JobStatus {
@@ -242,8 +243,9 @@ model Event {
   startAt        DateTime
   endAt          DateTime
   capacity       Int?
-  status         EventStatus @default(PUBLISHED)
-  qrCheckinToken String      @unique @default(cuid())
+  status          EventStatus @default(PUBLISHED)
+  rejectionReason String?
+  qrCheckinToken  String      @unique @default(cuid())
   isDemo         Boolean     @default(false)
 
   organizationId String

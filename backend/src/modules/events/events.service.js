@@ -1,5 +1,9 @@
+import crypto from 'crypto';
 import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../middlewares/errorHandler.js';
+
+const QR_ROTATION_MS = 60 * 1000;
+const CHECKIN_EARLY_MS = 15 * 60 * 1000;
 
 function parseDate(value, label) {
   const date = new Date(value);
@@ -7,6 +11,58 @@ function parseDate(value, label) {
     throw new AppError(`${label} không hợp lệ.`, 400);
   }
   return date;
+}
+
+export function getCurrentQrSlot(nowMs = Date.now()) {
+  return Math.floor(nowMs / QR_ROTATION_MS);
+}
+
+export function signEventQrToken(event, slot = getCurrentQrSlot()) {
+  const sig = crypto
+    .createHmac('sha256', event.qrCheckinToken)
+    .update(String(slot))
+    .digest('hex')
+    .slice(0, 16);
+  return `${event.id}.${slot}.${sig}`;
+}
+
+async function grantEventPassportEvidence(tx, { studentId, event, verifierId }) {
+  let passport = await tx.skillPassport.findUnique({
+    where: { studentId },
+  });
+  if (!passport) {
+    passport = await tx.skillPassport.create({
+      data: {
+        studentId,
+        publicCode: `EF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+        isPublic: true,
+      },
+    });
+  }
+
+  const existing = await tx.passportItem.findFirst({
+    where: {
+      passportId: passport.id,
+      type: 'ACTIVITY',
+      title: event.title,
+    },
+  });
+  if (existing) return;
+
+  await tx.passportItem.create({
+    data: {
+      passportId: passport.id,
+      type: 'ACTIVITY',
+      title: event.title,
+      issuer: event.organization?.name || 'Nhà trường',
+      description: 'Tham gia và điểm danh sự kiện trên EduFlow.',
+      achievedAt: new Date(),
+      verificationStatus: 'VERIFIED',
+      verifiedById: verifierId,
+      verifiedAt: new Date(),
+      isVisibleOnPublic: true,
+    },
+  });
 }
 
 export async function listEvents(user, query = {}) {
@@ -60,14 +116,39 @@ export async function listEvents(user, query = {}) {
       user.role === 'STUDENT' && ev.registrations?.length > 0
         ? ev.registrations[0]
         : null;
-    const { registrations: _regs, ...rest } = ev;
+    const { registrations: _regs, qrCheckinToken: _secret, ...rest } = ev;
     return {
       ...rest,
-      // Only SCHOOL sees qrCheckinToken to display QR at venue
-      qrCheckinToken: user.role === 'SCHOOL' ? ev.qrCheckinToken : undefined,
       myRegistration,
     };
   });
+}
+
+export async function getRotatingQrToken(user, eventId) {
+  const event = await prisma.event.findUnique({ where: { id: eventId } });
+  if (!event) {
+    throw new AppError('Không tìm thấy sự kiện.', 404);
+  }
+  if (event.organizationId !== user.organizationId) {
+    throw new AppError(
+      'Bạn không có quyền lấy mã QR của sự kiện trường khác.',
+      403
+    );
+  }
+  if (event.status !== 'PUBLISHED') {
+    throw new AppError('Chỉ sự kiện đang mở mới có mã QR điểm danh.', 400);
+  }
+
+  const nowMs = Date.now();
+  const slot = getCurrentQrSlot(nowMs);
+  const nextSlotMs = (slot + 1) * QR_ROTATION_MS;
+  const expiresInSeconds = Math.max(1, Math.ceil((nextSlotMs - nowMs) / 1000));
+
+  return {
+    token: signEventQrToken(event, slot),
+    slot,
+    expiresInSeconds,
+  };
 }
 
 export async function createEvent(user, input) {
@@ -102,7 +183,7 @@ export async function createEvent(user, input) {
     throw new AppError('Tài khoản Nhà trường chưa gắn với tổ chức.', 403);
   }
 
-  return prisma.event.create({
+  const created = await prisma.event.create({
     data: {
       title: input.title,
       description: input.description || null,
@@ -122,6 +203,9 @@ export async function createEvent(user, input) {
       _count: { select: { registrations: true } },
     },
   });
+
+  const { qrCheckinToken: _secret, ...safe } = created;
+  return safe;
 }
 
 export async function updateEvent(user, eventId, input) {
@@ -142,7 +226,7 @@ export async function updateEvent(user, eventId, input) {
     );
   }
 
-  return prisma.event.update({
+  const updated = await prisma.event.update({
     where: { id: eventId },
     data: {
       ...(input.title !== undefined ? { title: input.title } : {}),
@@ -164,12 +248,20 @@ export async function updateEvent(user, eventId, input) {
         : {}),
       ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(input.status === 'REJECTED'
+        ? { rejectionReason: input.rejectionReason }
+        : input.status === 'PUBLISHED'
+          ? { rejectionReason: null }
+          : {}),
     },
     include: {
       organization: { select: { id: true, name: true } },
       _count: { select: { registrations: true } },
     },
   });
+
+  const { qrCheckinToken: _secret, ...safe } = updated;
+  return safe;
 }
 
 export async function deleteEvent(user, eventId) {
@@ -266,12 +358,95 @@ export async function listEventRegistrations(user, eventId) {
   });
 }
 
-export async function checkinWithToken(user, token) {
+export async function manualCheckinRegistration(user, eventId, studentUserId) {
   const event = await prisma.event.findUnique({
-    where: { qrCheckinToken: token },
+    where: { id: eventId },
+    include: { organization: { select: { id: true, name: true } } },
+  });
+  if (!event) {
+    throw new AppError('Không tìm thấy sự kiện.', 404);
+  }
+  if (event.organizationId !== user.organizationId) {
+    throw new AppError(
+      'Bạn không có quyền điểm danh cho sự kiện của trường khác.',
+      403
+    );
+  }
+
+  const reg = await prisma.eventRegistration.findUnique({
+    where: { eventId_userId: { eventId, userId: studentUserId } },
+  });
+  if (!reg) {
+    throw new AppError('Sinh viên chưa đăng ký sự kiện này.', 404);
+  }
+  if (reg.checkedInAt) {
+    throw new AppError('Sinh viên này đã được điểm danh trước đó.', 409);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.eventRegistration.update({
+      where: { id: reg.id },
+      data: { checkedInAt: new Date() },
+    });
+
+    await grantEventPassportEvidence(tx, {
+      studentId: studentUserId,
+      event,
+      verifierId: user.id,
+    });
+
+    return updated;
+  });
+}
+
+export async function checkinWithToken(user, rawToken) {
+  const parts = rawToken.split('.');
+  if (parts.length !== 3) {
+    throw new AppError('Mã QR điểm danh không đúng định dạng.', 400);
+  }
+  const [eventId, slotStr, providedSig] = parts;
+  const slot = Number(slotStr);
+  if (!eventId || !Number.isInteger(slot)) {
+    throw new AppError('Mã QR điểm danh không hợp lệ.', 400);
+  }
+
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    include: { organization: { select: { id: true, name: true } } },
   });
   if (!event || event.status !== 'PUBLISHED') {
-    throw new AppError('Mã QR điểm danh không hợp lệ hoặc sự kiện đã đóng.', 404);
+    throw new AppError('Sự kiện không tồn tại hoặc đã đóng.', 404);
+  }
+
+  const expectedToken = signEventQrToken(event, slot);
+  const expectedSig = expectedToken.split('.')[2];
+  const sigMatch =
+    providedSig.length === expectedSig.length &&
+    crypto.timingSafeEqual(
+      Buffer.from(providedSig),
+      Buffer.from(expectedSig)
+    );
+
+  if (!sigMatch) {
+    throw new AppError('Mã QR điểm danh không hợp lệ.', 400);
+  }
+
+  const currentSlot = getCurrentQrSlot();
+  if (slot !== currentSlot) {
+    throw new AppError(
+      'Mã QR điểm danh đã hết hạn (mỗi mã chỉ có hiệu lực 60 giây). Vui lòng quét mã mới.',
+      400
+    );
+  }
+
+  const nowMs = Date.now();
+  const windowStart = new Date(event.startAt).getTime() - CHECKIN_EARLY_MS;
+  const windowEnd = new Date(event.endAt).getTime();
+  if (nowMs < windowStart || nowMs > windowEnd) {
+    throw new AppError(
+      'Ngoài khung giờ điểm danh (chỉ mở từ 15 phút trước khi bắt đầu đến khi kết thúc sự kiện).',
+      400
+    );
   }
 
   const reg = await prisma.eventRegistration.findUnique({
@@ -280,15 +455,24 @@ export async function checkinWithToken(user, token) {
   if (!reg) {
     throw new AppError('Bạn chưa đăng ký tham gia sự kiện này.', 400);
   }
-
   if (reg.checkedInAt) {
-    return { registration: reg, eventTitle: event.title, alreadyCheckedIn: true };
+    throw new AppError('Bạn đã điểm danh sự kiện này rồi.', 409);
   }
 
-  const updated = await prisma.eventRegistration.update({
-    where: { id: reg.id },
-    data: { checkedInAt: new Date() },
+  const updated = await prisma.$transaction(async (tx) => {
+    const nextReg = await tx.eventRegistration.update({
+      where: { id: reg.id },
+      data: { checkedInAt: new Date() },
+    });
+
+    await grantEventPassportEvidence(tx, {
+      studentId: user.id,
+      event,
+      verifierId: event.createdById,
+    });
+
+    return nextReg;
   });
 
-  return { registration: updated, eventTitle: event.title, alreadyCheckedIn: false };
+  return { registration: updated, eventTitle: event.title };
 }

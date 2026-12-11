@@ -88,15 +88,39 @@ export async function listRegistrations(req, res, next) {
   }
 }
 
+export async function getQrToken(req, res, next) {
+  try {
+    const data = await service.getRotatingQrToken(req.user, req.params.id);
+    return res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function manualCheckin(req, res, next) {
+  try {
+    const registration = await service.manualCheckinRegistration(
+      req.user,
+      req.params.id,
+      req.params.userId
+    );
+    return res.json({
+      success: true,
+      message: 'Đã điểm danh thủ công cho sinh viên.',
+      data: { registration },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function checkin(req, res, next) {
   try {
     const { token } = checkinSchema.parse(req.body);
     const result = await service.checkinWithToken(req.user, token);
     return res.json({
       success: true,
-      message: result.alreadyCheckedIn
-        ? `Bạn đã điểm danh "${result.eventTitle}" trước đó.`
-        : `Điểm danh thành công sự kiện "${result.eventTitle}".`,
+      message: `Điểm danh thành công sự kiện "${result.eventTitle}". Minh chứng đã được thêm vào Skill Passport.`,
       data: result,
     });
   } catch (err) {

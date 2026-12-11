@@ -166,6 +166,9 @@ export function StudentEventsPage() {
                   <p className="text-sm text-slate-600">
                     {new Date(ev.startAt).toLocaleString('vi-VN')} •{' '}
                     {ev.location || 'Chưa ghi địa điểm'}
+                    {ev.capacity
+                      ? ` • Đã đăng ký ${ev._count?.registrations || 0}/${ev.capacity}`
+                      : ''}
                   </p>
                   {ev.description && (
                     <p className="text-xs text-slate-500 line-clamp-2">
@@ -191,6 +194,9 @@ export function StudentEventsPage() {
                         Hủy đăng ký
                       </Button>
                     </>
+                  ) : ev.capacity &&
+                    (ev._count?.registrations || 0) >= ev.capacity ? (
+                    <Badge variant="neutral">Đã đủ chỗ</Badge>
                   ) : (
                     <Button size="sm" onClick={() => handleRegister(ev.id)}>
                       Đăng ký tham gia

@@ -18,10 +18,22 @@ router.delete(
   controller.cancelRegistration
 );
 router.get(
+  '/:id/qr-token',
+  authenticate,
+  requireRole('SCHOOL'),
+  controller.getQrToken
+);
+router.get(
   '/:id/registrations',
   authenticate,
   requireRole('SCHOOL'),
   controller.listRegistrations
+);
+router.post(
+  '/:id/registrations/:userId/checkin',
+  authenticate,
+  requireRole('SCHOOL'),
+  controller.manualCheckin
 );
 
 export default router;
