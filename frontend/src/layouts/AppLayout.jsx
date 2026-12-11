@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   Award,
   BarChart3,
   Briefcase,
@@ -95,7 +96,7 @@ export function AppLayout() {
       </div>
 
       <div className="px-4 py-4 border-b border-slate-100">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <p className="text-xs font-medium text-slate-500">
           Vai trò hiện tại
         </p>
         <p className="mt-1 text-sm font-bold text-secondary">
@@ -181,9 +182,10 @@ export function AppLayout() {
             </button>
             <Link
               to="/"
-              className="text-xs font-medium text-slate-500 hover:text-primary transition"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary transition"
             >
-              ← Về trang chủ EduFlow
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Về trang chủ EduFlow</span>
             </Link>
           </div>
 

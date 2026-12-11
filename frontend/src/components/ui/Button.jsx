@@ -6,7 +6,7 @@ const VARIANT_CLASSES = {
   secondary:
     'bg-secondary text-white hover:bg-primary-900 shadow-sm disabled:bg-secondary/50',
   accent:
-    'bg-accent text-white hover:bg-accent-600 shadow-sm disabled:bg-accent/50',
+    'bg-accent-700 text-white hover:bg-accent-600 shadow-sm disabled:bg-accent-700/50',
   outline:
     'border border-slate-300 bg-white text-brand-text hover:bg-slate-50 disabled:opacity-50',
   ghost:

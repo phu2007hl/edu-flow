@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, CheckCircle2, GraduationCap, School } from 'lucide-react';
+import { Building2, CheckCircle2, GraduationCap, Info, School } from 'lucide-react';
 import { Logo } from '../../components/ui/Logo';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -35,6 +35,9 @@ export function RegisterPage() {
   const [pendingMessage, setPendingMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const requiresOrgApproval =
+    form.role === 'SCHOOL' || form.role === 'COMPANY';
+
   async function handleSubmit(e) {
     e.preventDefault();
     setServerError('');
@@ -68,31 +71,44 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center py-12 px-4 sm:px-6">
-      <div className="max-w-lg w-full mx-auto">
-        <div className="flex justify-center mb-6">
+    <div className="min-h-screen bg-background flex flex-col justify-center py-10 px-4 sm:px-6">
+      <div className="max-w-lg w-full mx-auto space-y-5">
+        <div className="flex items-center justify-between">
           <Logo to="/" />
+          <Link
+            to="/login"
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Đăng nhập
+          </Link>
         </div>
 
         <Card className="p-6 sm:p-8">
-          <div className="text-center mb-6">
+          <div className="mb-6">
             <h1 className="font-display font-bold text-2xl text-brand-text">
-              Đăng ký tài khoản EduFlow
+              Đăng ký tài khoản
             </h1>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Chọn vai trò phù hợp để bắt đầu kết nối trên nền tảng.
+            <p className="mt-1.5 text-sm text-slate-600">
+              Bước 1: Chọn vai trò của bạn. Bước 2: Điền thông tin tài khoản.
             </p>
           </div>
 
           {pendingMessage ? (
-            <div className="rounded-2xl border border-accent/30 bg-accent-50 p-6 text-center space-y-4">
-              <CheckCircle2 className="w-10 h-10 text-accent-600 mx-auto" aria-hidden="true" />
-              <h2 className="font-display font-bold text-lg text-brand-text">
-                Đã tiếp nhận đăng ký
-              </h2>
-              <p className="text-sm text-slate-600">{pendingMessage}</p>
-              <Link to="/login" className="inline-block">
-                <Button>Quay lại trang Đăng nhập</Button>
+            <div className="rounded-xl border border-accent-700/20 bg-accent-50 p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2
+                  className="w-6 h-6 text-accent-700 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div>
+                  <h2 className="font-display font-bold text-base text-brand-text">
+                    Đã tiếp nhận hồ sơ đăng ký
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-700">{pendingMessage}</p>
+                </div>
+              </div>
+              <Link to="/login" className="block">
+                <Button className="w-full">Quay lại trang Đăng nhập</Button>
               </Link>
             </div>
           ) : (
@@ -108,9 +124,9 @@ export function RegisterPage() {
 
               <div>
                 <span className="block text-sm font-medium text-brand-text mb-2">
-                  Bạn là
+                  1. Chọn vai trò sử dụng
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {ROLE_OPTIONS.map((opt) => {
                     const Icon = opt.icon;
                     const active = form.role === opt.value;
@@ -119,13 +135,13 @@ export function RegisterPage() {
                         key={opt.value}
                         type="button"
                         onClick={() => setForm({ ...form, role: opt.value })}
-                        className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-semibold transition ${
+                        className={`flex sm:flex-col items-center justify-start sm:justify-center gap-2 sm:gap-1.5 px-3.5 py-3 rounded-xl border text-xs font-semibold transition ${
                           active
                             ? 'border-primary bg-light-blue text-primary'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                       >
-                        <Icon className="w-4 h-4" aria-hidden="true" />
+                        <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>{opt.label}</span>
                       </button>
                     );
@@ -133,7 +149,16 @@ export function RegisterPage() {
                 </div>
               </div>
 
-              {(form.role === 'SCHOOL' || form.role === 'COMPANY') && (
+              {requiresOrgApproval && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-900">
+                  <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Tài khoản <strong>{form.role === 'SCHOOL' ? 'Nhà trường' : 'Doanh nghiệp'}</strong> cần được Quản trị viên xác minh và phê duyệt trước khi đăng nhập vào hệ thống.
+                  </span>
+                </div>
+              )}
+
+              {requiresOrgApproval && (
                 <Input
                   label={
                     form.role === 'SCHOOL'
@@ -143,7 +168,7 @@ export function RegisterPage() {
                   name="organizationName"
                   placeholder={
                     form.role === 'SCHOOL'
-                      ? 'VD: Khoa CNTT – Trường ĐH ABC'
+                      ? 'VD: Khoa CNTT – Trường ĐH Công nghệ'
                       : 'VD: Công ty Cổ phần Công nghệ XYZ'
                   }
                   value={form.organizationName}
@@ -151,7 +176,6 @@ export function RegisterPage() {
                     setForm({ ...form, organizationName: e.target.value })
                   }
                   error={fieldErrors.organizationName}
-                  hint="Tài khoản tổ chức sẽ được Quản trị viên xác minh trước khi kích hoạt."
                 />
               )}
 
@@ -195,6 +219,7 @@ export function RegisterPage() {
                     onChange={(e) =>
                       setForm({ ...form, studentCode: e.target.value })
                     }
+                    error={fieldErrors.studentCode}
                   />
                   <Input
                     label="Ngành học"
@@ -202,6 +227,7 @@ export function RegisterPage() {
                     placeholder="CNTT"
                     value={form.major}
                     onChange={(e) => setForm({ ...form, major: e.target.value })}
+                    error={fieldErrors.major}
                   />
                   <Input
                     label="Khóa"
@@ -209,6 +235,7 @@ export function RegisterPage() {
                     placeholder="K2023"
                     value={form.cohort}
                     onChange={(e) => setForm({ ...form, cohort: e.target.value })}
+                    error={fieldErrors.cohort}
                   />
                 </div>
               )}
@@ -243,13 +270,6 @@ export function RegisterPage() {
               </Button>
             </form>
           )}
-
-          <p className="mt-6 text-center text-sm text-slate-500">
-            Đã có tài khoản?{' '}
-            <Link to="/login" className="font-semibold text-primary hover:underline">
-              Đăng nhập
-            </Link>
-          </p>
         </Card>
       </div>
     </div>

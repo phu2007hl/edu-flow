@@ -1,7 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './features/auth/AuthContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
-import { PublicLayout } from './layouts/PublicLayout';
 import { AppLayout } from './layouts/AppLayout';
 import { LandingPage } from './pages/landing/LandingPage';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -15,9 +14,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           {/* Public Landing */}
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<LandingPage />} />
-          </Route>
+          <Route path="/" element={<LandingPage />} />
 
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />

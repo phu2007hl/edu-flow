@@ -12,7 +12,7 @@ import { loginSchema } from '../../features/auth/authSchemas';
 const DEMO_ROLES = [
   {
     role: 'SCHOOL',
-    label: 'Nhà trường / Khoa',
+    label: 'Nhà trường',
     icon: School,
   },
   {
@@ -79,19 +79,26 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center py-12 px-4 sm:px-6">
-      <div className="max-w-md w-full mx-auto">
-        <div className="flex justify-center mb-6">
+    <div className="min-h-screen bg-background flex flex-col justify-center py-10 px-4 sm:px-6">
+      <div className="max-w-md w-full mx-auto space-y-5">
+        <div className="flex items-center justify-between">
           <Logo to="/" />
+          <Link
+            to="/register"
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Đăng ký tài khoản
+          </Link>
         </div>
 
+        {/* Form chính */}
         <Card className="p-6 sm:p-8">
-          <div className="text-center mb-6">
+          <div className="mb-6">
             <h1 className="font-display font-bold text-2xl text-brand-text">
-              Đăng nhập EduFlow
+              Đăng nhập
             </h1>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Truy cập không gian làm việc của Nhà trường, Doanh nghiệp và Sinh viên.
+            <p className="mt-1.5 text-sm text-slate-600">
+              Nhập email và mật khẩu để vào không gian làm việc của bạn.
             </p>
           </div>
 
@@ -127,11 +134,11 @@ export function LoginPage() {
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 error={fieldErrors.password}
               />
-              <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
+              <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
                 <span>Quên mật khẩu?</span>
                 <Link
                   to="/forgot-password"
-                  className="font-medium text-slate-500 hover:text-primary"
+                  className="font-medium text-slate-600 hover:text-primary"
                 >
                   Sắp ra mắt
                 </Link>
@@ -142,42 +149,39 @@ export function LoginPage() {
               Đăng nhập
             </Button>
           </form>
+        </Card>
 
-          <div className="mt-6 pt-6 border-t border-slate-200">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-slate-600 inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                Dùng thử bản demo
-              </span>
-              <Badge variant="warning">Tài khoản demo</Badge>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {DEMO_ROLES.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Button
-                    key={item.role}
-                    variant="outline"
-                    size="sm"
-                    isLoading={demoLoadingRole === item.role}
-                    disabled={demoLoadingRole !== null && demoLoadingRole !== item.role}
-                    onClick={() => handleDemoLogin(item.role)}
-                    className="flex-col py-2.5 h-auto text-center"
-                  >
-                    <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Button>
-                );
-              })}
-            </div>
+        {/* Khối tài khoản demo tách riêng bên dưới */}
+        <Card className="p-5 bg-slate-50/80 border-slate-200">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="text-sm font-semibold text-brand-text inline-flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-accent-700" aria-hidden="true" />
+              Dùng thử nhanh không cần đăng ký
+            </span>
+            <Badge variant="warning">Tài khoản demo</Badge>
           </div>
-
-          <p className="mt-6 text-center text-sm text-slate-500">
-            Chưa có tài khoản?{' '}
-            <Link to="/register" className="font-semibold text-primary hover:underline">
-              Đăng ký ngay
-            </Link>
+          <p className="text-xs text-slate-600 mb-3">
+            Chọn một vai trò dưới đây để trải nghiệm dữ liệu mẫu có sẵn:
           </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {DEMO_ROLES.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Button
+                  key={item.role}
+                  variant="outline"
+                  size="sm"
+                  isLoading={demoLoadingRole === item.role}
+                  disabled={demoLoadingRole !== null && demoLoadingRole !== item.role}
+                  onClick={() => handleDemoLogin(item.role)}
+                  className="justify-center py-2.5"
+                >
+                  <Icon className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Button>
+              );
+            })}
+          </div>
         </Card>
       </div>
     </div>
