@@ -37,12 +37,25 @@ describe('EduFlow Landing APIs (Leads & Career Quiz)', () => {
       organizationName: 'Khoa CNTT ĐH ABC (Mẫu)',
       roleType: 'SCHOOL',
       message: 'Muốn tìm hiểu quản lý MOU và thực tập.',
+      consentPersonalData: true,
+      website: '',
     });
 
     assert.equal(res.status, 201);
     assert.equal(res.body.success, true);
     assert.ok(res.body.data.lead.id);
     createdLeadIds.push(res.body.data.lead.id);
+
+    // Honeypot check: filled "website" field must not create a DB record
+    const spamRes = await request(app).post('/api/leads').send({
+      fullName: 'Spam Bot',
+      email: 'spam@bot.invalid',
+      roleType: 'OTHER',
+      consentPersonalData: true,
+      website: 'https://spam.example',
+    });
+    assert.equal(spamRes.status, 201);
+    assert.equal(spamRes.body.data, undefined);
   });
 
   it('saves quiz result anonymously and links to STUDENT profile when logged in', async () => {

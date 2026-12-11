@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, GraduationCap, School, Sparkles } from 'lucide-react';
+import { Building2, GraduationCap, School, ShieldCheck, Sparkles } from 'lucide-react';
 import { Logo } from '../../components/ui/Logo';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -24,6 +24,11 @@ const DEMO_ROLES = [
     role: 'STUDENT',
     label: 'Sinh viên',
     icon: GraduationCap,
+  },
+  {
+    role: 'ADMIN',
+    label: 'Quản trị viên',
+    icon: ShieldCheck,
   },
 ];
 
@@ -163,7 +168,7 @@ export function LoginPage() {
           <p className="text-xs text-slate-600 mb-3">
             Chọn một vai trò dưới đây để trải nghiệm dữ liệu mẫu có sẵn:
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {DEMO_ROLES.map((item) => {
               const Icon = item.icon;
               return (

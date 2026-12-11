@@ -17,6 +17,12 @@ const leadFormSchema = z.object({
   organizationName: z.string().trim().max(160).optional(),
   roleType: z.enum(['SCHOOL', 'COMPANY', 'STUDENT', 'OTHER']),
   message: z.string().trim().max(1000, 'Nội dung tối đa 1000 ký tự.').optional(),
+  consentPersonalData: z.literal(true, {
+    errorMap: () => ({
+      message: 'Vui lòng đồng ý cho phép xử lý dữ liệu cá nhân.',
+    }),
+  }),
+  website: z.string().optional().default(''),
 });
 
 export function LandingFooter() {
@@ -27,6 +33,8 @@ export function LandingFooter() {
     organizationName: '',
     roleType: 'SCHOOL',
     message: '',
+    consentPersonalData: false,
+    website: '',
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -67,6 +75,8 @@ export function LandingFooter() {
         organizationName: '',
         roleType: 'SCHOOL',
         message: '',
+        consentPersonalData: false,
+        website: '',
       });
     } catch (err) {
       setServerError(err.message || 'Không thể gửi thông tin tư vấn.');
@@ -224,6 +234,47 @@ export function LandingFooter() {
                 {fieldErrors.message && (
                   <p className="mt-1 text-xs text-rose-600">
                     {fieldErrors.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Honeypot anti-spam (ẩn với người dùng) */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="leadWebsite">Website</label>
+                <input
+                  id="leadWebsite"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.website}
+                  onChange={(e) =>
+                    setForm({ ...form, website: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.consentPersonalData}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        consentPersonalData: e.target.checked,
+                      })
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                  />
+                  <span>
+                    Tôi đồng ý cho phép EduFlow thu thập và xử lý thông tin cá
+                    nhân ở trên để liên hệ tư vấn.
+                  </span>
+                </label>
+                {fieldErrors.consentPersonalData && (
+                  <p className="mt-1 text-xs text-rose-600">
+                    {fieldErrors.consentPersonalData}
                   </p>
                 )}
               </div>

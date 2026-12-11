@@ -27,6 +27,12 @@ export const createLeadSchema = z.object({
     .max(1000, 'Nội dung tối đa 1000 ký tự.')
     .optional()
     .or(z.literal('')),
+  consentPersonalData: z.literal(true, {
+    errorMap: () => ({
+      message: 'Vui lòng đồng ý cho phép xử lý dữ liệu cá nhân.',
+    }),
+  }),
+  website: z.string().optional().default(''),
 });
 
 export const createQuizResultSchema = z.object({

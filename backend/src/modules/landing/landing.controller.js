@@ -4,6 +4,16 @@ import { createLeadSchema, createQuizResultSchema } from './landing.schema.js';
 export async function createLead(req, res, next) {
   try {
     const parsed = createLeadSchema.parse(req.body);
+
+    // Honeypot anti-spam: bots filling hidden "website" field get silent 201 without DB write
+    if (parsed.website && parsed.website.trim().length > 0) {
+      return res.status(201).json({
+        success: true,
+        message:
+          'Đã ghi nhận thông tin đăng ký tư vấn. Đội ngũ EduFlow sẽ liên hệ lại sớm.',
+      });
+    }
+
     const lead = await prisma.lead.create({
       data: {
         fullName: parsed.fullName,
