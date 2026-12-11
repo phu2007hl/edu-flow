@@ -109,7 +109,7 @@ npm run demo:reset
 > **Lưu ý gói miễn phí Render:** Web service gói Free sẽ tự ngủ sau ~15 phút không có truy cập (request đầu tiên sau khi ngủ mất ~30–50 giây để khởi động lại), và PostgreSQL gói Free có thời hạn sử dụng theo chính sách của Render.
 
 ### 3. Frontend trên Vercel (`frontend/vercel.json`)
-1. Mở [frontend/vercel.json](frontend/vercel.json) và đảm bảo dòng `destination` trong rule `/api/:path*` trỏ đúng URL backend Render của bạn (mặc định `https://eduflow-api.onrender.com/api/:path*`).
+1. Mở [frontend/vercel.json](frontend/vercel.json) và đảm bảo dòng `destination` trong rule `/api/:path*` trỏ đúng URL backend Render của bạn (hiện tại là `https://eduflow-api-3jp1.onrender.com/api/:path*`).
 2. Đăng nhập [Vercel](https://vercel.com), chọn **Add New → Project**, đặt **Root Directory** là `frontend`.
 3. Đặt biến môi trường `VITE_API_URL=/api` (hoặc để mặc định `/api`) rồi bấm **Deploy**.
 4. **Cơ chế Cookie Refresh cùng origin (`SameSite=Lax`):** Vì mọi request `/api/*` đều đi qua proxy rewrite của Vercel trên cùng domain frontend, trình duyệt coi refresh token cookie là first-party (`httpOnly`, `Secure`, `SameSite=Lax`), không bị chặn bởi chính sách third-party cookie.

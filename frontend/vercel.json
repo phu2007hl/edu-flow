@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://eduflow-api.onrender.com/api/:path*"
+      "destination": "https://eduflow-api-3jp1.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
