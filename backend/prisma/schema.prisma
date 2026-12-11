@@ -1,0 +1,490 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum Role {
+  ADMIN
+  SCHOOL
+  COMPANY
+  STUDENT
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  LOCKED
+}
+
+enum OrganizationType {
+  SCHOOL
+  COMPANY
+}
+
+enum OrganizationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PartnershipStatus {
+  DRAFT
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+  TERMINATED
+}
+
+enum DocumentType {
+  MOU
+  MOA
+  CONTRACT
+  APPENDIX
+  OTHER
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  COMPLETED
+  CANCELLED
+}
+
+enum JobStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  REVIEWING
+  INTERVIEW
+  ACCEPTED
+  REJECTED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum PassportItemType {
+  PROJECT
+  CERTIFICATE
+  ACTIVITY
+  INTERNSHIP_EVALUATION
+}
+
+enum MeetingProvider {
+  GOOGLE_MEET
+  JITSI
+}
+
+// ==========================================
+// CORE AUTH & ORGANIZATIONS
+// ==========================================
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  avatarUrl    String?
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  isDemo       Boolean    @default(false)
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  // Student-specific fields
+  studentCode String?
+  major       String?
+  cohort      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  refreshTokens          RefreshToken[]
+  uploadedDocuments      Document[]          @relation("UploadedDocuments")
+  createdEvents          Event[]             @relation("CreatedEvents")
+  eventRegistrations     EventRegistration[]
+  createdJobs            JobPost[]           @relation("CreatedJobs")
+  reviewedJobs           JobPost[]           @relation("ReviewedJobs")
+  applications           Application[]
+  skillPassport          SkillPassport?
+  verifiedPassportItems  PassportItem[]      @relation("VerifiedPassportItems")
+  cvs                    CV[]
+  evaluationsGiven       Evaluation[]        @relation("EvaluationsGiven")
+  evaluationsReceived    Evaluation[]        @relation("EvaluationsReceived")
+  sentMessages           Message[]           @relation("SentMessages")
+  conversationsAsUserA   Conversation[]      @relation("ConversationUserA")
+  conversationsAsUserB   Conversation[]      @relation("ConversationUserB")
+  hostedMeetings         Meeting[]           @relation("HostedMeetings")
+  notifications          Notification[]
+  quizResults            QuizResult[]
+
+  @@index([role, status])
+  @@index([organizationId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Organization {
+  id          String             @id @default(cuid())
+  name        String
+  type        OrganizationType
+  status      OrganizationStatus @default(PENDING)
+  taxCode     String?
+  website     String?
+  address     String?
+  industry    String?
+  description String?
+  logoUrl     String?
+  isDemo      Boolean            @default(false)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  users               User[]
+  schoolPartnerships  Partnership[] @relation("SchoolPartnerships")
+  companyPartnerships Partnership[] @relation("CompanyPartnerships")
+  events              Event[]
+  jobPosts            JobPost[]
+  evaluations         Evaluation[]
+
+  @@index([type, status])
+}
+
+// ==========================================
+// PARTNERSHIPS & DOCUMENTS (MOU/MOA)
+// ==========================================
+
+model Partnership {
+  id          String            @id @default(cuid())
+  title       String
+  code        String            @unique
+  status      PartnershipStatus @default(ACTIVE)
+  signedAt    DateTime?
+  expiresAt   DateTime?
+  scope       String?
+  contactName String?
+  contactEmail String?
+  notes       String?
+
+  schoolId  String
+  school    Organization @relation("SchoolPartnerships", fields: [schoolId], references: [id], onDelete: Cascade)
+  companyId String
+  company   Organization @relation("CompanyPartnerships", fields: [companyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  documents Document[]
+
+  @@index([schoolId, status])
+  @@index([companyId, status])
+  @@index([expiresAt])
+}
+
+model Document {
+  id           String       @id @default(cuid())
+  title        String
+  type         DocumentType @default(MOU)
+  fileUrl      String
+  fileName     String
+  mimeType     String
+  fileSize     Int
+  partnershipId String
+  partnership  Partnership  @relation(fields: [partnershipId], references: [id], onDelete: Cascade)
+  uploadedById String
+  uploadedBy   User         @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime     @default(now())
+
+  @@index([partnershipId])
+}
+
+// ==========================================
+// EVENTS & QR ATTENDANCE
+// ==========================================
+
+model Event {
+  id             String      @id @default(cuid())
+  title          String
+  description    String?
+  location       String?
+  isOnline       Boolean     @default(false)
+  meetingUrl     String?
+  startAt        DateTime
+  endAt          DateTime
+  capacity       Int?
+  status         EventStatus @default(PUBLISHED)
+  qrCheckinToken String      @unique @default(cuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdById    String
+  createdBy      User         @relation("CreatedEvents", fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  registrations EventRegistration[]
+
+  @@index([organizationId, startAt])
+}
+
+model EventRegistration {
+  id          String    @id @default(cuid())
+  eventId     String
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkedInAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+// ==========================================
+// RECRUITMENT & APPLICATIONS
+// ==========================================
+
+model JobPost {
+  id              String    @id @default(cuid())
+  title           String
+  description     String
+  requirements    String?
+  benefits        String?
+  location        String?
+  salaryRange     String?
+  jobType         String    @default("INTERNSHIP")
+  status          JobStatus @default(PENDING)
+  rejectionReason String?
+  deadline        DateTime?
+
+  companyId    String
+  company      Organization @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdById  String
+  createdBy    User         @relation("CreatedJobs", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedById String?
+  reviewedBy   User?        @relation("ReviewedJobs", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  applications Application[]
+
+  @@index([status, createdAt])
+  @@index([companyId])
+}
+
+model Application {
+  id          String            @id @default(cuid())
+  jobId       String
+  job         JobPost           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  cvId        String?
+  cv          CV?               @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  coverLetter String?
+  status      ApplicationStatus @default(SUBMITTED)
+  companyNote String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([jobId, studentId])
+  @@index([studentId])
+  @@index([jobId, status])
+}
+
+// ==========================================
+// SKILL PASSPORT, CV & EVALUATIONS
+// ==========================================
+
+model SkillPassport {
+  id          String   @id @default(cuid())
+  publicCode  String   @unique
+  isPublic    Boolean  @default(true)
+  headline    String?
+  bio         String?
+  skills      String[] @default([])
+  careerTrack String?
+
+  studentId String @unique
+  student   User   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items PassportItem[]
+}
+
+model PassportItem {
+  id                 String             @id @default(cuid())
+  passportId         String
+  passport           SkillPassport      @relation(fields: [passportId], references: [id], onDelete: Cascade)
+  type               PassportItemType
+  title              String
+  issuer             String?
+  description        String?
+  evidenceUrl        String?
+  achievedAt         DateTime?
+  verificationStatus VerificationStatus @default(PENDING)
+  verifiedById       String?
+  verifiedBy         User?              @relation("VerifiedPassportItems", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt         DateTime?
+  rejectionReason    String?
+  isVisibleOnPublic  Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([passportId, verificationStatus])
+}
+
+model CV {
+  id        String   @id @default(cuid())
+  title     String
+  fileUrl   String
+  fileName  String
+  mimeType  String
+  fileSize  Int
+  isDefault Boolean  @default(false)
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  applications Application[]
+
+  @@index([studentId])
+}
+
+model Evaluation {
+  id          String       @id @default(cuid())
+  studentId   String
+  student     User         @relation("EvaluationsReceived", fields: [studentId], references: [id], onDelete: Cascade)
+  evaluatorId String
+  evaluator   User         @relation("EvaluationsGiven", fields: [evaluatorId], references: [id], onDelete: Restrict)
+  companyId   String
+  company     Organization @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  rating      Int
+  comment     String
+  period      String?
+  createdAt   DateTime     @default(now())
+
+  @@index([studentId])
+  @@index([companyId])
+}
+
+// ==========================================
+// MESSAGING, MEETINGS, NOTIFICATIONS
+// ==========================================
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userAId   String
+  userA     User     @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId   String
+  userB     User     @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages Message[]
+
+  @@unique([userAId, userBId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Meeting {
+  id          String          @id @default(cuid())
+  title       String
+  description String?
+  provider    MeetingProvider @default(JITSI)
+  meetingUrl  String
+  scheduledAt DateTime
+  durationMin Int             @default(45)
+  hostId      String
+  host        User            @relation("HostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([hostId, scheduledAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+// ==========================================
+// LANDING LEADS & CAREER QUIZ
+// ==========================================
+
+model Lead {
+  id               String   @id @default(cuid())
+  fullName         String
+  email            String
+  phone            String?
+  organizationName String?
+  roleType         String
+  message          String?
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model QuizResult {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  answers    Json
+  topTrack   String
+  summary    String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
