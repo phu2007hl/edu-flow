@@ -81,10 +81,21 @@ export async function updateUserStatus(adminUser, targetUserId, status) {
     throw new AppError('Không tìm thấy tài khoản.', 404);
   }
 
-  return prisma.user.update({
-    where: { id: targetUserId },
-    data: { status },
-    select: { id: true, email: true, fullName: true, role: true, status: true },
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id: targetUserId },
+      data: { status },
+      select: { id: true, email: true, fullName: true, role: true, status: true },
+    });
+
+    if (status === 'LOCKED') {
+      await tx.refreshToken.updateMany({
+        where: { userId: targetUserId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+
+    return updated;
   });
 }
 
