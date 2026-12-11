@@ -263,8 +263,11 @@ export function SchoolPartnershipsPage() {
                   </h2>
 
                   <p className="text-sm text-slate-600">
-                    Đối tác: <strong>{item.company?.name}</strong> • Ký ngày:{' '}
-                    {formatDate(item.signedAt)} • Hết hạn:{' '}
+                    Đối tác:{' '}
+                    <strong>
+                      {item.partnerDisplayName || item.company?.name || item.companyName}
+                    </strong>{' '}
+                    • Ký ngày: {formatDate(item.signedAt)} • Hết hạn:{' '}
                     {formatDate(item.expiresAt)}
                   </p>
                   {item.scope && (
@@ -286,6 +289,12 @@ export function SchoolPartnershipsPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    disabled={deleteBlockedForDemo}
+                    title={
+                      deleteBlockedForDemo
+                        ? 'Tài khoản demo không thể sửa dữ liệu mẫu'
+                        : 'Sửa hồ sơ hợp tác'
+                    }
                     onClick={() => {
                       setEditingItem(item);
                       setFormModalOpen(true);

@@ -180,9 +180,18 @@ async function main() {
         endAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 3 * 60 * 60 * 1000),
         capacity: 150,
         status: 'PUBLISHED',
+        isDemo: true,
         organizationId: schoolOrg.id,
         createdById: schoolUser.id,
       },
+    });
+  } else {
+    await prisma.event.updateMany({
+      where: {
+        organizationId: schoolOrg.id,
+        title: 'Ngày hội Kết nối Doanh nghiệp & Định hướng Nghề nghiệp (Mẫu)',
+      },
+      data: { isDemo: true },
     });
   }
 
@@ -201,11 +210,20 @@ async function main() {
         salaryRange: '4.000.000 – 6.000.000 VNĐ/tháng',
         jobType: 'INTERNSHIP',
         status: 'APPROVED',
+        isDemo: true,
         companyId: companyOrg.id,
         createdById: companyUser.id,
         reviewedById: schoolUser.id,
         reviewedAt: new Date(),
       },
+    });
+  } else {
+    await prisma.jobPost.updateMany({
+      where: {
+        companyId: companyOrg.id,
+        title: 'Thực tập sinh Frontend ReactJS (Mẫu)',
+      },
+      data: { isDemo: true },
     });
   }
 

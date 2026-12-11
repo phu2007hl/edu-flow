@@ -13,6 +13,15 @@ export async function listCompanies(_req, res, next) {
   }
 }
 
+export async function listForCompany(req, res, next) {
+  try {
+    const items = await partnershipsService.listCompanyPartnerships(req.user);
+    return res.json({ success: true, data: { items } });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function list(req, res, next) {
   try {
     const result = await partnershipsService.listPartnerships(
@@ -125,6 +134,10 @@ export async function downloadDocument(req, res, next) {
       );
 
     if (localPath) {
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`
+      );
       return res.download(localPath, doc.fileName);
     }
 

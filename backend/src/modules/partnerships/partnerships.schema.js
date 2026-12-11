@@ -8,7 +8,7 @@ const PARTNERSHIP_STATUSES = [
   'TERMINATED',
 ];
 
-export const createPartnershipSchema = z.object({
+const basePartnershipSchema = z.object({
   title: z
     .string({ required_error: 'Vui lòng nhập tên thỏa thuận hợp tác.' })
     .trim()
@@ -19,9 +19,8 @@ export const createPartnershipSchema = z.object({
     .trim()
     .min(2, 'Mã hồ sơ phải có ít nhất 2 ký tự.')
     .max(60),
-  companyId: z
-    .string({ required_error: 'Vui lòng chọn doanh nghiệp đối tác.' })
-    .min(1, 'Vui lòng chọn doanh nghiệp đối tác.'),
+  companyId: z.string().trim().optional().nullable().or(z.literal('')),
+  companyName: z.string().trim().max(160).optional().nullable().or(z.literal('')),
   status: z.enum(PARTNERSHIP_STATUSES).optional().default('ACTIVE'),
   signedAt: z.string().optional().nullable().or(z.literal('')),
   expiresAt: z.string().optional().nullable().or(z.literal('')),
@@ -36,4 +35,21 @@ export const createPartnershipSchema = z.object({
   notes: z.string().trim().max(1500).optional().or(z.literal('')),
 });
 
-export const updatePartnershipSchema = createPartnershipSchema.partial();
+export const createPartnershipSchema = basePartnershipSchema.superRefine(
+  (data, ctx) => {
+    const hasCompanyId = Boolean(data.companyId && data.companyId.trim());
+    const hasCompanyName = Boolean(
+      data.companyName && data.companyName.trim().length >= 2
+    );
+    if (!hasCompanyId && !hasCompanyName) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['companyId'],
+        message:
+          'Vui lòng chọn doanh nghiệp đối tác hoặc nhập tên doanh nghiệp.',
+      });
+    }
+  }
+);
+
+export const updatePartnershipSchema = basePartnershipSchema.partial();

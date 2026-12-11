@@ -9,6 +9,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
     "test": "npm --prefix backend test",
-    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint"
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "demo:reset": "npm --prefix backend run demo:reset"
   }
 }

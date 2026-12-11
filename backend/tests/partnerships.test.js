@@ -64,13 +64,56 @@ describe('EduFlow 3a: Partnerships (MOU/MOA) & Documents API', () => {
     seededPartnershipId = seeded.id;
   });
 
-  it('blocks demo SCHOOL user from deleting seeded MOU-2026-001 (403)', async () => {
+  it('blocks demo SCHOOL user from editing or deleting seeded MOU-2026-001 (403)', async () => {
+    const patchRes = await request(app)
+      .patch(`/api/partnerships/${seededPartnershipId}`)
+      .set('Authorization', `Bearer ${schoolToken}`)
+      .send({ title: 'Sửa trái phép' });
+    assert.equal(patchRes.status, 403);
+    assert.match(patchRes.body.message, /demo/i);
+
     const res = await request(app)
       .delete(`/api/partnerships/${seededPartnershipId}`)
       .set('Authorization', `Bearer ${schoolToken}`);
 
     assert.equal(res.status, 403);
     assert.match(res.body.message, /demo/i);
+  });
+
+  it('allows COMPANY read-only view of linked MOUs and blocks mutations (403)', async () => {
+    const viewRes = await request(app)
+      .get('/api/partnerships/company-view')
+      .set('Authorization', `Bearer ${companyToken}`);
+    assert.equal(viewRes.status, 200);
+    assert.ok(
+      viewRes.body.data.items.some((p) => p.code === 'MOU-2026-001')
+    );
+
+    const createAttempt = await request(app)
+      .post('/api/partnerships')
+      .set('Authorization', `Bearer ${companyToken}`)
+      .send({ title: 'Test', code: 'MOU-X', companyName: 'ABC' });
+    assert.equal(createAttempt.status, 403);
+  });
+
+  it('creates partnership with free-text companyName when company has no account', async () => {
+    const code = `MOU-MANUAL-${Date.now()}`;
+    const res = await request(app)
+      .post('/api/partnerships')
+      .set('Authorization', `Bearer ${schoolToken}`)
+      .send({
+        title: 'Hợp tác doanh nghiệp chưa có tài khoản',
+        code,
+        companyName: 'Công ty Chưa Có Tài Khoản (Mẫu)',
+        status: 'ACTIVE',
+      });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.item.companyId, null);
+    assert.equal(
+      res.body.data.item.companyName,
+      'Công ty Chưa Có Tài Khoản (Mẫu)'
+    );
+    createdPartnershipIds.push(res.body.data.item.id);
   });
 
   it('creates, updates, uploads/downloads PDF document, and deletes own partnership', async () => {
@@ -99,34 +142,35 @@ describe('EduFlow 3a: Partnerships (MOU/MOA) & Documents API', () => {
     assert.equal(updateRes.status, 200);
     assert.equal(updateRes.body.data.item.title, 'Thỏa thuận hợp tác đã cập nhật');
 
-    // Reject disallowed file type
-    const badUpload = await request(app)
+    // Reject spoofed PDF (plain text renamed to .pdf) via file-type magic bytes
+    const spoofedUpload = await request(app)
       .post(`/api/partnerships/${createdId}/documents`)
       .set('Authorization', `Bearer ${schoolToken}`)
-      .attach('file', Buffer.from('binary'), {
-        filename: 'malware.exe',
-        contentType: 'application/x-msdownload',
+      .attach('file', Buffer.from('plain text masquerading as pdf'), {
+        filename: 'fake.pdf',
+        contentType: 'application/pdf',
       });
-    assert.equal(badUpload.status, 400);
+    assert.equal(spoofedUpload.status, 400);
 
-    // Upload valid PDF
+    // Upload valid PDF (minimal valid PDF header)
     const uploadRes = await request(app)
       .post(`/api/partnerships/${createdId}/documents`)
       .set('Authorization', `Bearer ${schoolToken}`)
       .field('title', 'Bản scan MOU')
       .field('type', 'MOU')
-      .attach('file', Buffer.from('%PDF-1.4 sample'), {
+      .attach('file', Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF'), {
         filename: 'mou-scan.pdf',
         contentType: 'application/pdf',
       });
     assert.equal(uploadRes.status, 201);
     const docId = uploadRes.body.data.document.id;
 
-    // Download uploaded PDF
+    // Download uploaded PDF with Content-Disposition: attachment
     const downloadRes = await request(app)
       .get(`/api/partnerships/${createdId}/documents/${docId}/download`)
       .set('Authorization', `Bearer ${schoolToken}`);
     assert.equal(downloadRes.status, 200);
+    assert.match(downloadRes.headers['content-disposition'], /attachment/i);
 
     // Delete own partnership
     const deleteRes = await request(app)

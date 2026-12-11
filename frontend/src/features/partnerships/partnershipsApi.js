@@ -4,6 +4,10 @@ export function fetchPartnerCompanies() {
   return apiRequest('/partnerships/companies');
 }
 
+export function fetchCompanyPartnerships() {
+  return apiRequest('/partnerships/company-view');
+}
+
 export function fetchPartnerships({ q = '', status = '', expiringSoon = false } = {}) {
   const params = new URLSearchParams();
   if (q.trim()) params.set('q', q.trim());

@@ -41,6 +41,7 @@ const NAV_ITEMS_BY_ROLE = {
   ],
   COMPANY: [
     { to: '/app/company', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+    { to: '/app/company/partnerships', label: 'Hồ sơ hợp tác (MOU)', icon: FileText },
     { to: '/app/company/profile', label: 'Hồ sơ doanh nghiệp', icon: Building2 },
     { to: '/app/company/jobs', label: 'Tin tuyển dụng', icon: Briefcase },
     { to: '/app/company/events', label: 'Đề xuất sự kiện', icon: CalendarDays },

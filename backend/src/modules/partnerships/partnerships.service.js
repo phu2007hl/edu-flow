@@ -3,7 +3,7 @@ import { AppError } from '../../middlewares/errorHandler.js';
 import {
   deleteStoredFile,
   resolveLocalFilePath,
-  uploadFile,
+  uploadValidatedFile,
 } from '../../services/storage/storageService.js';
 
 const EXPIRING_WARNING_DAYS = 30;
@@ -35,6 +35,8 @@ function enrichPartnership(partnership) {
 
   return {
     ...partnership,
+    partnerDisplayName:
+      partnership.company?.name || partnership.companyName || 'Chưa xác định',
     daysRemaining,
     isExpiringSoon,
   };
@@ -80,6 +82,7 @@ export async function listPartnerships(user, query = {}) {
           OR: [
             { title: { contains: trimmedQ, mode: 'insensitive' } },
             { code: { contains: trimmedQ, mode: 'insensitive' } },
+            { companyName: { contains: trimmedQ, mode: 'insensitive' } },
             {
               company: {
                 name: { contains: trimmedQ, mode: 'insensitive' },
@@ -134,6 +137,42 @@ export async function listPartnerships(user, query = {}) {
   };
 }
 
+export async function listCompanyPartnerships(user) {
+  if (!user.organizationId) {
+    throw new AppError(
+      'Tài khoản Doanh nghiệp chưa được gắn với đơn vị tổ chức.',
+      403
+    );
+  }
+
+  const rows = await prisma.partnership.findMany({
+    where: { companyId: user.organizationId },
+    include: {
+      school: {
+        select: { id: true, name: true, address: true },
+      },
+      company: {
+        select: { id: true, name: true },
+      },
+      documents: {
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          type: true,
+          fileName: true,
+          mimeType: true,
+          fileSize: true,
+          createdAt: true,
+        },
+      },
+    },
+    orderBy: { updatedAt: 'desc' },
+  });
+
+  return rows.map(enrichPartnership);
+}
+
 export async function getPartnershipById(user, id) {
   assertSchoolOrg(user);
 
@@ -159,11 +198,18 @@ export async function getPartnershipById(user, id) {
 export async function createPartnership(user, input) {
   assertSchoolOrg(user);
 
-  const company = await prisma.organization.findFirst({
-    where: { id: input.companyId, type: 'COMPANY' },
-  });
-  if (!company) {
-    throw new AppError('Doanh nghiệp đối tác không tồn tại.', 404);
+  const resolvedCompanyId = input.companyId?.trim() || null;
+  const resolvedCompanyName = resolvedCompanyId
+    ? null
+    : input.companyName?.trim() || null;
+
+  if (resolvedCompanyId) {
+    const company = await prisma.organization.findFirst({
+      where: { id: resolvedCompanyId, type: 'COMPANY' },
+    });
+    if (!company) {
+      throw new AppError('Doanh nghiệp đối tác không tồn tại.', 404);
+    }
   }
 
   const created = await prisma.partnership.create({
@@ -179,7 +225,8 @@ export async function createPartnership(user, input) {
       notes: input.notes || null,
       isDemo: false,
       schoolId: user.organizationId,
-      companyId: input.companyId,
+      companyId: resolvedCompanyId,
+      companyName: resolvedCompanyName,
     },
     include: {
       company: {
@@ -202,12 +249,29 @@ export async function updatePartnership(user, id, input) {
     throw new AppError('Không tìm thấy hồ sơ hợp tác.', 404);
   }
 
-  if (input.companyId) {
-    const company = await prisma.organization.findFirst({
-      where: { id: input.companyId, type: 'COMPANY' },
-    });
-    if (!company) {
-      throw new AppError('Doanh nghiệp đối tác không tồn tại.', 404);
+  if (user.isDemo && existing.isDemo) {
+    throw new AppError(
+      'Tài khoản demo không được phép chỉnh sửa dữ liệu mẫu.',
+      403
+    );
+  }
+
+  let companyUpdate = {};
+  if (input.companyId !== undefined || input.companyName !== undefined) {
+    const resolvedCompanyId = input.companyId?.trim() || null;
+    if (resolvedCompanyId) {
+      const company = await prisma.organization.findFirst({
+        where: { id: resolvedCompanyId, type: 'COMPANY' },
+      });
+      if (!company) {
+        throw new AppError('Doanh nghiệp đối tác không tồn tại.', 404);
+      }
+      companyUpdate = { companyId: resolvedCompanyId, companyName: null };
+    } else if (input.companyName?.trim()) {
+      companyUpdate = {
+        companyId: null,
+        companyName: input.companyName.trim(),
+      };
     }
   }
 
@@ -231,7 +295,7 @@ export async function updatePartnership(user, id, input) {
         ? { contactEmail: input.contactEmail || null }
         : {}),
       ...(input.notes !== undefined ? { notes: input.notes || null } : {}),
-      ...(input.companyId !== undefined ? { companyId: input.companyId } : {}),
+      ...companyUpdate,
     },
     include: {
       company: {
@@ -285,13 +349,19 @@ export async function addPartnershipDocument(user, partnershipId, file, body) {
     throw new AppError('Không tìm thấy hồ sơ hợp tác.', 404);
   }
 
+  if (user.isDemo && partnership.isDemo) {
+    throw new AppError(
+      'Tài khoản demo không được phép chỉnh sửa dữ liệu mẫu.',
+      403
+    );
+  }
+
   const allowedTypes = ['MOU', 'MOA', 'CONTRACT', 'APPENDIX', 'OTHER'];
   const docType = allowedTypes.includes(body.type) ? body.type : 'MOU';
 
-  const { fileUrl } = await uploadFile({
+  const { fileUrl, mimeType } = await uploadValidatedFile({
     buffer: file.buffer,
     originalName: file.originalname,
-    mimeType: file.mimetype,
     folder: `partnerships/${partnershipId}`,
   });
 
@@ -301,7 +371,7 @@ export async function addPartnershipDocument(user, partnershipId, file, body) {
       type: docType,
       fileUrl,
       fileName: file.originalname,
-      mimeType: file.mimetype,
+      mimeType,
       fileSize: file.size,
       partnershipId,
       uploadedById: user.id,
@@ -341,13 +411,18 @@ export async function deletePartnershipDocument(user, partnershipId, docId) {
 }
 
 export async function getDocumentDownloadInfo(user, partnershipId, docId) {
-  assertSchoolOrg(user);
+  if (!user.organizationId) {
+    throw new AppError('Tài khoản chưa gắn với tổ chức.', 403);
+  }
 
   const doc = await prisma.document.findFirst({
     where: {
       id: docId,
       partnershipId,
-      partnership: { schoolId: user.organizationId },
+      partnership:
+        user.role === 'COMPANY'
+          ? { companyId: user.organizationId }
+          : { schoolId: user.organizationId },
     },
   });
 

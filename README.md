@@ -81,4 +81,10 @@ Mật khẩu chung cho các tài khoản demo trong `prisma/seed.js`: `EduFlow@2
 - **COMPANY:** `company.demo@eduflow.vn`
 - **STUDENT:** `student.demo@eduflow.vn`
 
+Để khôi phục dữ liệu demo về trạng thái seed ban đầu (xóa các bản ghi tạo thêm trong lúc dùng thử):
+
+```powershell
+npm run demo:reset
+```
+
 *(Lưu ý: phần hướng dẫn deploy Vercel / Render và `vercel.json` / `render.yaml` sẽ được bổ sung hoàn chỉnh ở Giai đoạn 5).*

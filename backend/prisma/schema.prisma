@@ -194,10 +194,11 @@ model Partnership {
   notes       String?
   isDemo      Boolean           @default(false)
 
-  schoolId  String
-  school    Organization @relation("SchoolPartnerships", fields: [schoolId], references: [id], onDelete: Cascade)
-  companyId String
-  company   Organization @relation("CompanyPartnerships", fields: [companyId], references: [id], onDelete: Cascade)
+  schoolId    String
+  school      Organization  @relation("SchoolPartnerships", fields: [schoolId], references: [id], onDelete: Cascade)
+  companyId   String?
+  company     Organization? @relation("CompanyPartnerships", fields: [companyId], references: [id], onDelete: SetNull)
+  companyName String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

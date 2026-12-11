@@ -8,6 +8,10 @@ import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { RoleDashboardPlaceholder } from './pages/app/RoleDashboardPlaceholder';
 import { SchoolPartnershipsPage } from './pages/app/school/SchoolPartnershipsPage';
+import { SchoolJobsModerationPage } from './pages/app/school/SchoolJobsModerationPage';
+import { CompanyPartnershipsPage } from './pages/app/company/CompanyPartnershipsPage';
+import { CompanyJobsPage } from './pages/app/company/CompanyJobsPage';
+import { StudentJobsPage } from './pages/app/student/StudentJobsPage';
 
 export default function App() {
   return (
@@ -40,13 +44,7 @@ export default function App() {
               />
               <Route
                 path="jobs"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Kiểm duyệt tuyển dụng"
-                    subtitle="Duyệt hoặc từ chối tin thực tập từ doanh nghiệp."
-                    moduleName="Kiểm duyệt tuyển dụng"
-                  />
-                }
+                element={<SchoolJobsModerationPage />}
               />
               <Route
                 path="events"
@@ -104,6 +102,10 @@ export default function App() {
                 }
               />
               <Route
+                path="partnerships"
+                element={<CompanyPartnershipsPage />}
+              />
+              <Route
                 path="profile"
                 element={
                   <RoleDashboardPlaceholder
@@ -115,13 +117,7 @@ export default function App() {
               />
               <Route
                 path="jobs"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Tin tuyển dụng & Ứng viên"
-                    subtitle="Quản lý tin tuyển dụng và đánh giá sau thực tập."
-                    moduleName="Tin tuyển dụng & Ứng viên"
-                  />
-                }
+                element={<CompanyJobsPage />}
               />
               <Route
                 path="events"
@@ -170,13 +166,7 @@ export default function App() {
               />
               <Route
                 path="jobs"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Cơ hội thực tập & Việc làm"
-                    subtitle="Tìm kiếm và theo dõi trạng thái hồ sơ ứng tuyển."
-                    moduleName="Cơ hội thực tập"
-                  />
-                }
+                element={<StudentJobsPage />}
               />
               <Route
                 path="events"

@@ -4,22 +4,44 @@ import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 
-const partnershipSchema = z.object({
-  title: z.string().trim().min(3, 'Tên thỏa thuận tối thiểu 3 ký tự.'),
-  code: z.string().trim().min(2, 'Mã hồ sơ tối thiểu 2 ký tự.'),
-  companyId: z.string().min(1, 'Vui lòng chọn doanh nghiệp đối tác.'),
-  status: z.enum(['DRAFT', 'ACTIVE', 'EXPIRING_SOON', 'EXPIRED', 'TERMINATED']),
-  signedAt: z.string().optional(),
-  expiresAt: z.string().optional(),
-  scope: z.string().trim().max(1500).optional(),
-  contactName: z.string().trim().max(120).optional(),
-  contactEmail: z
-    .string()
-    .trim()
-    .email('Email đầu mối không hợp lệ.')
-    .optional()
-    .or(z.literal('')),
-});
+const partnershipSchema = z
+  .object({
+    title: z.string().trim().min(3, 'Tên thỏa thuận tối thiểu 3 ký tự.'),
+    code: z.string().trim().min(2, 'Mã hồ sơ tối thiểu 2 ký tự.'),
+    partnerMode: z.enum(['linked', 'manual']),
+    companyId: z.string().optional(),
+    companyName: z.string().trim().max(160).optional(),
+    status: z.enum(['DRAFT', 'ACTIVE', 'EXPIRING_SOON', 'EXPIRED', 'TERMINATED']),
+    signedAt: z.string().optional(),
+    expiresAt: z.string().optional(),
+    scope: z.string().trim().max(1500).optional(),
+    contactName: z.string().trim().max(120).optional(),
+    contactEmail: z
+      .string()
+      .trim()
+      .email('Email đầu mối không hợp lệ.')
+      .optional()
+      .or(z.literal('')),
+  })
+  .superRefine((data, ctx) => {
+    if (data.partnerMode === 'linked' && !data.companyId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['companyId'],
+        message: 'Vui lòng chọn doanh nghiệp đối tác.',
+      });
+    }
+    if (
+      data.partnerMode === 'manual' &&
+      (!data.companyName || data.companyName.trim().length < 2)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['companyName'],
+        message: 'Vui lòng nhập tên doanh nghiệp (tối thiểu 2 ký tự).',
+      });
+    }
+  });
 
 function toDateInputValue(iso) {
   if (!iso) return '';
@@ -37,7 +59,9 @@ export function PartnershipFormModal({
   const [form, setForm] = useState({
     title: '',
     code: '',
+    partnerMode: 'linked',
     companyId: '',
+    companyName: '',
     status: 'ACTIVE',
     signedAt: '',
     expiresAt: '',
@@ -54,10 +78,13 @@ export function PartnershipFormModal({
     setErrors({});
     setServerError('');
     if (initialData) {
+      const hasLinked = Boolean(initialData.companyId);
       setForm({
         title: initialData.title || '',
         code: initialData.code || '',
-        companyId: initialData.companyId || '',
+        partnerMode: hasLinked ? 'linked' : 'manual',
+        companyId: initialData.companyId || companies[0]?.id || '',
+        companyName: initialData.companyName || '',
         status: initialData.status || 'ACTIVE',
         signedAt: toDateInputValue(initialData.signedAt),
         expiresAt: toDateInputValue(initialData.expiresAt),
@@ -69,7 +96,9 @@ export function PartnershipFormModal({
       setForm({
         title: '',
         code: '',
+        partnerMode: companies.length > 0 ? 'linked' : 'manual',
         companyId: companies[0]?.id || '',
+        companyName: '',
         status: 'ACTIVE',
         signedAt: '',
         expiresAt: '',
@@ -97,7 +126,13 @@ export function PartnershipFormModal({
 
     setIsSubmitting(true);
     try {
-      await onSubmit(parsed.data);
+      const { partnerMode, ...rest } = parsed.data;
+      const payload = {
+        ...rest,
+        companyId: partnerMode === 'linked' ? rest.companyId : null,
+        companyName: partnerMode === 'manual' ? rest.companyName : null,
+      };
+      await onSubmit(payload);
       onClose();
     } catch (err) {
       setServerError(err.message || 'Không thể lưu hồ sơ hợp tác.');
@@ -143,33 +178,76 @@ export function PartnershipFormModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="partnershipCompany"
-              className="block text-sm font-medium text-brand-text mb-1.5"
-            >
-              Doanh nghiệp đối tác
+        <div className="space-y-2">
+          <span className="block text-sm font-medium text-brand-text">
+            Doanh nghiệp đối tác
+          </span>
+          <div className="flex flex-wrap gap-3 text-xs">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="radio"
+                name="partnerMode"
+                checked={form.partnerMode === 'linked'}
+                onChange={() => setForm({ ...form, partnerMode: 'linked' })}
+                className="text-primary focus:ring-primary"
+              />
+              <span>Chọn doanh nghiệp đã có tài khoản</span>
             </label>
-            <select
-              id="partnershipCompany"
-              value={form.companyId}
-              onChange={(e) => setForm({ ...form, companyId: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            >
-              {companies.length === 0 && (
-                <option value="">Chưa có doanh nghiệp được duyệt</option>
-              )}
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            {errors.companyId && (
-              <p className="mt-1 text-xs text-rose-600">{errors.companyId}</p>
-            )}
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="radio"
+                name="partnerMode"
+                checked={form.partnerMode === 'manual'}
+                onChange={() => setForm({ ...form, partnerMode: 'manual' })}
+                className="text-primary focus:ring-primary"
+              />
+              <span>Nhập tên doanh nghiệp chưa có tài khoản</span>
+            </label>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {form.partnerMode === 'linked' ? (
+            <div>
+              <label
+                htmlFor="partnershipCompany"
+                className="block text-sm font-medium text-brand-text mb-1.5"
+              >
+                Tài khoản Doanh nghiệp
+              </label>
+              <select
+                id="partnershipCompany"
+                value={form.companyId}
+                onChange={(e) =>
+                  setForm({ ...form, companyId: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                {companies.length === 0 && (
+                  <option value="">Chưa có doanh nghiệp được duyệt</option>
+                )}
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {errors.companyId && (
+                <p className="mt-1 text-xs text-rose-600">{errors.companyId}</p>
+              )}
+            </div>
+          ) : (
+            <Input
+              label="Tên doanh nghiệp"
+              name="companyName"
+              placeholder="Công ty TNHH..."
+              value={form.companyName}
+              onChange={(e) =>
+                setForm({ ...form, companyName: e.target.value })
+              }
+              error={errors.companyName}
+            />
+          )}
 
           <div>
             <label
