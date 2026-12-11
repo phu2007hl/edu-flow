@@ -1,0 +1,123 @@
+name: EduFlow CI/CD
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-ci:
+    name: Backend Lint & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eduflow
+          POSTGRES_PASSWORD: eduflow_password
+          POSTGRES_DB: eduflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Run backend ESLint
+        run: npm run lint
+
+      - name: Run backend integration tests
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://eduflow:eduflow_password@localhost:5432/eduflow_test?schema=public
+          DATABASE_URL_TEST: postgresql://eduflow:eduflow_password@localhost:5432/eduflow_test?schema=public
+          JWT_ACCESS_SECRET: ci-only-access-secret-min-32-characters-long
+          JWT_REFRESH_SECRET: ci-only-refresh-secret-min-32-characters-long
+          FRONTEND_URL: http://localhost:5173
+          STORAGE_PROVIDER: local
+        run: npm test
+
+  frontend-ci:
+    name: Frontend Lint & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend ESLint
+        run: npm run lint
+
+      - name: Build frontend bundle
+        env:
+          VITE_API_URL: /api
+        run: npm run build
+
+  deploy:
+    name: Deploy to Render & Vercel
+    needs: [backend-ci, frontend-ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render Deploy Hook
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "Triggered Render deployment."
+          else
+            echo "RENDER_DEPLOY_HOOK_URL chưa được cấu hình (bỏ qua)."
+          fi
+
+      - name: Trigger Vercel Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            echo "Triggered Vercel deployment."
+          else
+            echo "VERCEL_DEPLOY_HOOK_URL chưa được cấu hình (bỏ qua)."
+          fi
