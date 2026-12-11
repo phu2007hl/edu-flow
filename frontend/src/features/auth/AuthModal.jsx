@@ -12,6 +12,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
+import { CaptchaField } from '../../components/ui/CaptchaField';
 import { getRoleHomePath, useAuth } from './AuthContext';
 import { loginSchema, registerSchema } from './authSchemas';
 import { apiRequest } from '../../services/api';
@@ -54,6 +55,9 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
   const [pendingMessage, setPendingMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [demoLoadingRole, setDemoLoadingRole] = useState(null);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaRefresh, setCaptchaRefresh] = useState(0);
 
   useEffect(() => {
     if (isOpen) {
@@ -61,6 +65,7 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
       setFieldErrors({});
       setServerError('');
       setPendingMessage('');
+      setCaptchaRefresh((n) => n + 1);
     }
   }, [isOpen, initialMode]);
 
@@ -103,11 +108,16 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
 
     setIsSubmitting(true);
     try {
-      const user = await login(parsed.data);
+      const user = await login({
+        ...parsed.data,
+        captchaToken,
+        captchaAnswer,
+      });
       onClose();
       navigate(getRoleHomePath(user.role));
     } catch (err) {
       setServerError(err.message || 'Đăng nhập thất bại.');
+      setCaptchaRefresh((n) => n + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -132,7 +142,11 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
     setIsSubmitting(true);
     try {
       const { confirmPassword: _confirm, ...payload } = parsed.data;
-      const res = await register(payload);
+      const res = await register({
+        ...payload,
+        captchaToken,
+        captchaAnswer,
+      });
       if (res.requiresApproval) {
         setPendingMessage(res.message);
       } else {
@@ -141,6 +155,7 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
       }
     } catch (err) {
       setServerError(err.message || 'Đăng ký thất bại.');
+      setCaptchaRefresh((n) => n + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -227,6 +242,13 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
                 }
                 error={fieldErrors.password}
               />
+              <CaptchaField
+                value={captchaAnswer}
+                onChange={setCaptchaAnswer}
+                onTokenChange={setCaptchaToken}
+                refreshTrigger={captchaRefresh}
+              />
+
               <Button type="submit" className="w-full" isLoading={isSubmitting}>
                 Đăng nhập vào cổng thông tin
               </Button>
@@ -429,6 +451,13 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }) {
                 error={fieldErrors.confirmPassword}
               />
             </div>
+
+            <CaptchaField
+              value={captchaAnswer}
+              onChange={setCaptchaAnswer}
+              onTokenChange={setCaptchaToken}
+              refreshTrigger={captchaRefresh}
+            />
 
             <Button type="submit" className="w-full" isLoading={isSubmitting}>
               Tạo tài khoản

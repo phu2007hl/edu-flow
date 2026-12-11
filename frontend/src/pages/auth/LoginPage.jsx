@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
+import { CaptchaField } from '../../components/ui/CaptchaField';
 import { getRoleHomePath, useAuth } from '../../features/auth/AuthContext';
 import { loginSchema } from '../../features/auth/authSchemas';
 
@@ -43,6 +44,9 @@ export function LoginPage() {
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [demoLoadingRole, setDemoLoadingRole] = useState(null);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaRefresh, setCaptchaRefresh] = useState(0);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -61,10 +65,15 @@ export function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const user = await login(parsed.data);
+      const user = await login({
+        ...parsed.data,
+        captchaToken,
+        captchaAnswer,
+      });
       navigate(fromPath || getRoleHomePath(user.role), { replace: true });
     } catch (err) {
       setServerError(err.message || 'Đăng nhập thất bại.');
+      setCaptchaRefresh((n) => n + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -149,6 +158,13 @@ export function LoginPage() {
                 </Link>
               </div>
             </div>
+
+            <CaptchaField
+              value={captchaAnswer}
+              onChange={setCaptchaAnswer}
+              onTokenChange={setCaptchaToken}
+              refreshTrigger={captchaRefresh}
+            />
 
             <Button type="submit" className="w-full" isLoading={isSubmitting}>
               Đăng nhập

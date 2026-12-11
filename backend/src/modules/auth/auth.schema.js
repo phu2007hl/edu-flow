@@ -26,6 +26,8 @@ export const registerSchema = z
     major: z.string().trim().max(120).optional().or(z.literal('')),
     cohort: z.string().trim().max(40).optional().or(z.literal('')),
     schoolId: z.string().trim().optional().or(z.literal('')),
+    captchaToken: z.string().optional(),
+    captchaAnswer: z.union([z.string(), z.number()]).optional(),
   })
   .superRefine((data, ctx) => {
     if (
@@ -49,6 +51,8 @@ export const loginSchema = z.object({
   password: z
     .string({ required_error: 'Vui lòng nhập mật khẩu.' })
     .min(1, 'Vui lòng nhập mật khẩu.'),
+  captchaToken: z.string().optional(),
+  captchaAnswer: z.union([z.string(), z.number()]).optional(),
 });
 
 export const demoLoginSchema = z.object({

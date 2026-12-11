@@ -13,6 +13,7 @@ import {
   refreshSession,
   registerUser,
 } from './auth.service.js';
+import { generateCaptcha, verifyCaptcha } from './captcha.service.js';
 
 const REFRESH_COOKIE_NAME = 'eduflow_refresh_token';
 
@@ -35,9 +36,19 @@ function clearRefreshCookie(res) {
   });
 }
 
+export async function getCaptcha(_req, res, next) {
+  try {
+    const data = generateCaptcha();
+    return res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function register(req, res, next) {
   try {
     const parsed = registerSchema.parse(req.body);
+    verifyCaptcha(parsed.captchaToken, parsed.captchaAnswer);
     const result = await registerUser(parsed);
 
     if (result.requiresApproval) {
@@ -68,6 +79,7 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
   try {
     const parsed = loginSchema.parse(req.body);
+    verifyCaptcha(parsed.captchaToken, parsed.captchaAnswer);
     const result = await loginUser(parsed);
     setRefreshCookie(res, result.refreshToken);
 

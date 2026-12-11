@@ -5,6 +5,7 @@ import { Logo } from '../../components/ui/Logo';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { CaptchaField } from '../../components/ui/CaptchaField';
 import { getRoleHomePath, useAuth } from '../../features/auth/AuthContext';
 import { registerSchema } from '../../features/auth/authSchemas';
 import { apiRequest } from '../../services/api';
@@ -37,6 +38,9 @@ export function RegisterPage() {
   const [serverError, setServerError] = useState('');
   const [pendingMessage, setPendingMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaRefresh, setCaptchaRefresh] = useState(0);
 
   useEffect(() => {
     apiRequest('/auth/schools', {}, { skipAuthRefresh: true })
@@ -68,7 +72,11 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       const { confirmPassword: _confirm, ...payload } = parsed.data;
-      const res = await register(payload);
+      const res = await register({
+        ...payload,
+        captchaToken,
+        captchaAnswer,
+      });
       if (res.requiresApproval) {
         setPendingMessage(res.message);
       } else {
@@ -76,6 +84,7 @@ export function RegisterPage() {
       }
     } catch (err) {
       setServerError(err.message || 'Đăng ký thất bại.');
+      setCaptchaRefresh((n) => n + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -297,6 +306,13 @@ export function RegisterPage() {
                   error={fieldErrors.confirmPassword}
                 />
               </div>
+
+              <CaptchaField
+                value={captchaAnswer}
+                onChange={setCaptchaAnswer}
+                onTokenChange={setCaptchaToken}
+                refreshTrigger={captchaRefresh}
+              />
 
               <Button type="submit" className="w-full" isLoading={isSubmitting}>
                 Tạo tài khoản

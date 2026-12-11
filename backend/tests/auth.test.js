@@ -166,4 +166,44 @@ describe('EduFlow Auth & RBAC Integration Tests', () => {
     assert.equal(res.body.success, false);
     assert.match(res.body.message, /sắp ra mắt/i);
   });
+
+  it('enforces one-time math CAPTCHA on login when captchaToken is provided', async () => {
+    const capRes = await request(app).get('/api/auth/captcha');
+    assert.equal(capRes.status, 200);
+    const { captchaToken, question } = capRes.body.data;
+    assert.ok(captchaToken);
+
+    const match = question.match(/^(\d+)\s*([+-])\s*(\d+)\s*=\s*\?$/);
+    assert.ok(match);
+    const a = Number(match[1]);
+    const b = Number(match[3]);
+    const expected = match[2] === '+' ? a + b : a - b;
+
+    // Sai đáp án -> 400
+    const wrongRes = await request(app).post('/api/auth/login').send({
+      email: 'student.demo@eduflow.vn',
+      password: 'EduFlow@2026',
+      captchaToken,
+      captchaAnswer: String(expected + 99),
+    });
+    assert.equal(wrongRes.status, 400);
+
+    // Đúng đáp án -> 200
+    const okRes = await request(app).post('/api/auth/login').send({
+      email: 'student.demo@eduflow.vn',
+      password: 'EduFlow@2026',
+      captchaToken,
+      captchaAnswer: String(expected),
+    });
+    assert.equal(okRes.status, 200);
+
+    // Dùng lại cùng captchaToken (replay) -> 400
+    const replayRes = await request(app).post('/api/auth/login').send({
+      email: 'student.demo@eduflow.vn',
+      password: 'EduFlow@2026',
+      captchaToken,
+      captchaAnswer: String(expected),
+    });
+    assert.equal(replayRes.status, 400);
+  });
 });

@@ -19,6 +19,7 @@ if (!testDbUrl) {
 
 const testEnv = {
   ...process.env,
+  NODE_ENV: 'test',
   DATABASE_URL: testDbUrl,
 };
 

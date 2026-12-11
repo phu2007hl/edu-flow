@@ -6,6 +6,7 @@ import * as authController from './auth.controller.js';
 const router = Router();
 
 router.get('/schools', authController.listApprovedSchools);
+router.get('/captcha', authController.getCaptcha);
 router.post('/register', authRateLimiter, authController.register);
 router.post('/login', authRateLimiter, authController.login);
 router.post('/demo-login', authRateLimiter, authController.demoLogin);
