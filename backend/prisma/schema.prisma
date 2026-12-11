@@ -131,10 +131,14 @@ model User {
   cvs                    CV[]
   evaluationsGiven       Evaluation[]        @relation("EvaluationsGiven")
   evaluationsReceived    Evaluation[]        @relation("EvaluationsReceived")
-  sentMessages           Message[]           @relation("SentMessages")
-  conversationsAsUserA   Conversation[]      @relation("ConversationUserA")
-  conversationsAsUserB   Conversation[]      @relation("ConversationUserB")
-  hostedMeetings         Meeting[]           @relation("HostedMeetings")
+  sentMessages           Message[]            @relation("SentMessages")
+  conversationsAsUserA   Conversation[]       @relation("ConversationUserA")
+  conversationsAsUserB   Conversation[]       @relation("ConversationUserB")
+  createdConversations   Conversation[]       @relation("CreatedConversations")
+  conversationMembers    ConversationMember[]
+  conversationReports    ConversationReport[] @relation("ConversationReporter")
+  hostedMeetings         Meeting[]            @relation("HostedMeetings")
+  meetingInvites         MeetingInvite[]
   notifications          Notification[]
   quizResults            QuizResult[]
 
@@ -206,7 +210,9 @@ model Partnership {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  documents Document[]
+  documents     Document[]
+  conversations Conversation[]
+  meetings      Meeting[]
 
   @@index([schoolId, status])
   @@index([companyId, status])
@@ -418,18 +424,59 @@ model Evaluation {
 // MESSAGING, MEETINGS, NOTIFICATIONS
 // ==========================================
 
+enum MeetingInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 model Conversation {
-  id        String   @id @default(cuid())
-  userAId   String
-  userA     User     @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
-  userBId   String
-  userB     User     @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String               @id @default(cuid())
+  isGroup       Boolean              @default(false)
+  title         String?
+  userAId       String?
+  userA         User?                @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId       String?
+  userB         User?                @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  partnershipId String?
+  partnership   Partnership?         @relation(fields: [partnershipId], references: [id], onDelete: SetNull)
+  createdById   String?
+  createdBy     User?                @relation("CreatedConversations", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
 
   messages Message[]
+  members  ConversationMember[]
+  reports  ConversationReport[]
 
   @@unique([userAId, userBId])
+  @@index([partnershipId])
+}
+
+model ConversationMember {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime     @default(now())
+  joinedAt       DateTime     @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model ConversationReport {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reporterId     String
+  reporter       User         @relation("ConversationReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason         String
+  status         String       @default("OPEN")
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, status])
 }
 
 model Message {
@@ -438,7 +485,11 @@ model Message {
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   senderId       String
   sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
-  content        String
+  content        String?
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentSize Int?
+  attachmentMime String?
   readAt         DateTime?
   createdAt      DateTime     @default(now())
 
@@ -446,19 +497,42 @@ model Message {
 }
 
 model Meeting {
-  id          String          @id @default(cuid())
-  title       String
-  description String?
-  provider    MeetingProvider @default(JITSI)
-  meetingUrl  String
-  scheduledAt DateTime
-  durationMin Int             @default(45)
-  hostId      String
-  host        User            @relation("HostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id              String          @id @default(cuid())
+  title           String
+  description     String?
+  provider        MeetingProvider @default(JITSI)
+  meetingUrl      String
+  scheduledAt     DateTime
+  durationMin     Int             @default(45)
+  partnershipId   String?
+  partnership     Partnership?    @relation(fields: [partnershipId], references: [id], onDelete: SetNull)
+  notes           String?
+  minutesFileUrl  String?
+  minutesFileName String?
+  reminderSentAt  DateTime?
+  hostId          String
+  host            User            @relation("HostedMeetings", fields: [hostId], references: [id], onDelete: Cascade)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  invites MeetingInvite[]
 
   @@index([hostId, scheduledAt])
+  @@index([partnershipId, scheduledAt])
+}
+
+model MeetingInvite {
+  id          String              @id @default(cuid())
+  meetingId   String
+  meeting     Meeting             @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      MeetingInviteStatus @default(PENDING)
+  respondedAt DateTime?
+  createdAt   DateTime            @default(now())
+
+  @@unique([meetingId, userId])
+  @@index([userId, status])
 }
 
 model Notification {

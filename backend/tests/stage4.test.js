@@ -304,6 +304,7 @@ describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messag
         provider: 'JITSI',
         scheduledAt: new Date(Date.now() + 86400000).toISOString(),
         durationMin: 45,
+        inviteeIds: [companyUserId],
       });
     assert.equal(meetRes.status, 201);
     assert.match(meetRes.body.data.meeting.meetingUrl, /^https:\/\/meet\.jit\.si\//);

@@ -41,7 +41,7 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/app/school/events', label: 'Sự kiện & Điểm danh', icon: CalendarDays },
     { to: '/app/school/students', label: 'Xác minh sinh viên', icon: UserCheck },
     { to: '/app/school/passports', label: 'Xác thực Skill Passport', icon: Award },
-    { to: '/app/school/messages', label: 'Nhắn tin & Phòng họp', icon: MessageSquare },
+    { to: '/app/school/messages', label: 'Nhắn tin & Phòng họp', icon: MessageSquare, hasUnreadBadge: true },
     { to: '/app/school/reports', label: 'Báo cáo thống kê', icon: BarChart3 },
   ],
   COMPANY: [
@@ -50,13 +50,14 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/app/company/profile', label: 'Hồ sơ doanh nghiệp', icon: Building2 },
     { to: '/app/company/jobs', label: 'Tin tuyển dụng', icon: Briefcase },
     { to: '/app/company/events', label: 'Đề xuất sự kiện', icon: CalendarDays },
-    { to: '/app/company/messages', label: 'Nhắn tin & Phòng họp', icon: Video },
+    { to: '/app/company/messages', label: 'Nhắn tin & Phòng họp', icon: Video, hasUnreadBadge: true },
   ],
   STUDENT: [
     { to: '/app/student', label: 'Tổng quan', icon: LayoutDashboard, end: true },
     { to: '/app/student/passport', label: 'Skill Passport', icon: Award },
     { to: '/app/student/jobs', label: 'Cơ hội thực tập', icon: Briefcase },
     { to: '/app/student/events', label: 'Sự kiện & Workshop', icon: CalendarDays },
+    { to: '/app/student/messages', label: 'Nhắn tin & Phòng họp', icon: MessageSquare, hasUnreadBadge: true },
   ],
   ADMIN: [
     { to: '/app/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
@@ -74,6 +75,7 @@ export function AppLayout() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
   const [notifLoading, setNotifLoading] = useState(false);
   const notifRef = useRef(null);
 
@@ -83,15 +85,23 @@ export function AppLayout() {
     if (!user?.id) return;
     try {
       setNotifLoading(true);
-      const res = await apiRequest('/notifications');
-      setNotifications(res.data?.items || []);
-      setUnreadCount(res.data?.unreadCount || 0);
+      const [notifRes, msgRes] = await Promise.all([
+        apiRequest('/notifications'),
+        user.role !== 'ADMIN'
+          ? apiRequest('/messages/unread-count').catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setNotifications(notifRes.data?.items || []);
+      setUnreadCount(notifRes.data?.unreadCount || 0);
+      if (msgRes?.data) {
+        setUnreadMsgCount(msgRes.data.unreadCount || 0);
+      }
     } catch {
       // Bỏ qua lỗi polling thông báo nhẹ
     } finally {
       setNotifLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     fetchNotifications();
@@ -197,7 +207,12 @@ export function AppLayout() {
               }
             >
               <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{item.label}</span>
+              <span className="flex-1">{item.label}</span>
+              {item.hasUnreadBadge && unreadMsgCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">
+                  {unreadMsgCount > 99 ? '99+' : unreadMsgCount}
+                </span>
+              )}
             </NavLink>
           );
         })}

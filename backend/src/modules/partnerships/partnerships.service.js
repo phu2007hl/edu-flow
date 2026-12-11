@@ -185,6 +185,19 @@ export async function getPartnershipById(user, id) {
       documents: {
         orderBy: { createdAt: 'desc' },
       },
+      meetings: {
+        orderBy: { scheduledAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          provider: true,
+          meetingUrl: true,
+          scheduledAt: true,
+          durationMin: true,
+          notes: true,
+          minutesFileName: true,
+        },
+      },
     },
   });
 
@@ -303,6 +316,19 @@ export async function updatePartnership(user, id, input) {
       },
       documents: {
         orderBy: { createdAt: 'desc' },
+      },
+      meetings: {
+        orderBy: { scheduledAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          provider: true,
+          meetingUrl: true,
+          scheduledAt: true,
+          durationMin: true,
+          notes: true,
+          minutesFileName: true,
+        },
       },
     },
   });

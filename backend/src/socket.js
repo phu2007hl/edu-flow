@@ -46,6 +46,12 @@ export function initSocket(httpServer) {
 
   ioInstance.on('connection', (socket) => {
     socket.join(`user:${socket.userId}`);
+    socket.activeConversationId = null;
+
+    socket.on('room:focus', (conversationId) => {
+      socket.activeConversationId =
+        typeof conversationId === 'string' ? conversationId : null;
+    });
   });
 
   return ioInstance;

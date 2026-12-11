@@ -37,7 +37,7 @@ execSync('node prisma/seed.js', {
 });
 
 execSync(
-  'node --test tests/auth.test.js tests/landing.test.js tests/partnerships.test.js tests/recruitment.test.js tests/events.test.js tests/passport.test.js tests/stage4.test.js',
+  'node --test tests/auth.test.js tests/landing.test.js tests/partnerships.test.js tests/recruitment.test.js tests/events.test.js tests/passport.test.js tests/stage4.test.js tests/messaging_meetings.test.js',
   {
   cwd: backendDir,
   env: testEnv,

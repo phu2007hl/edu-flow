@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Download, FileText, Trash2, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, Download, ExternalLink, FileText, Trash2, Upload } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -9,6 +9,7 @@ import {
   downloadPartnershipDocument,
   uploadPartnershipDocument,
 } from './partnershipsApi';
+import { fetchMeetings } from '../stage4/stage4Api';
 
 function formatBytes(bytes) {
   if (!bytes) return '0 B';
@@ -28,6 +29,20 @@ export function PartnershipDocumentsModal({
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [relatedMeetings, setRelatedMeetings] = useState([]);
+
+  useEffect(() => {
+    if (!partnership?.id) return;
+    let mounted = true;
+    fetchMeetings({ partnershipId: partnership.id })
+      .then((res) => {
+        if (mounted) setRelatedMeetings(res.data?.items || []);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [partnership?.id]);
 
   if (!partnership) return null;
 
@@ -182,6 +197,45 @@ export function PartnershipDocumentsModal({
                     </button>
                   )}
                 </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Cuộc họp liên quan tới MOU */}
+        <div className="pt-4 border-t border-slate-200 space-y-2.5">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+            Cuộc họp liên quan ({relatedMeetings.length})
+          </h4>
+          {relatedMeetings.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              Chưa có cuộc họp nào gắn với hồ sơ MOU này.
+            </p>
+          ) : (
+            relatedMeetings.map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 truncate">
+                    {m.title}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {new Date(m.scheduledAt).toLocaleString('vi-VN')} • {m.durationMin} phút
+                  </p>
+                </div>
+                {/^https?:\/\//i.test(m.meetingUrl || '') && (
+                  <a
+                    href={m.meetingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline shrink-0"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Mở phòng
+                  </a>
+                )}
               </div>
             ))
           )}

@@ -168,6 +168,7 @@ export default function App() {
                 <Route path="passport" element={<StudentPassportPage />} />
                 <Route path="jobs" element={<StudentJobsPage />} />
                 <Route path="events" element={<StudentEventsPage />} />
+                <Route path="messages" element={<MessagesAndMeetingsPage />} />
               </Route>
             </Route>
 
