@@ -10,33 +10,40 @@ const upload = multer({
 
 const router = Router();
 
-router.use(authenticate);
-
 // Jobs
-router.get('/jobs', requireRole('SCHOOL', 'COMPANY', 'STUDENT'), controller.listJobs);
-router.post('/jobs', requireRole('COMPANY'), controller.createJob);
-router.patch('/jobs/:id', requireRole('COMPANY'), controller.updateJob);
-router.delete('/jobs/:id', requireRole('COMPANY'), controller.deleteJob);
-router.patch('/jobs/:id/review', requireRole('SCHOOL'), controller.reviewJob);
+router.get('/jobs/schools', authenticate, requireRole('COMPANY'), controller.listSchools);
+router.get('/jobs', authenticate, requireRole('SCHOOL', 'COMPANY', 'STUDENT'), controller.listJobs);
+router.post('/jobs', authenticate, requireRole('COMPANY'), controller.createJob);
+router.patch('/jobs/:id', authenticate, requireRole('COMPANY'), controller.updateJob);
+router.delete('/jobs/:id', authenticate, requireRole('COMPANY'), controller.deleteJob);
+router.patch('/jobs/:id/review', authenticate, requireRole('SCHOOL'), controller.reviewJob);
 
 // Applications
-router.post('/jobs/:id/apply', requireRole('STUDENT'), controller.applyJob);
+router.post('/jobs/:id/apply', authenticate, requireRole('STUDENT'), controller.applyJob);
 router.get(
   '/jobs/:id/applications',
+  authenticate,
   requireRole('COMPANY'),
   controller.listJobApplications
 );
-router.get('/applications/my', requireRole('STUDENT'), controller.listMyApplications);
+router.get('/applications/my', authenticate, requireRole('STUDENT'), controller.listMyApplications);
 router.patch(
   '/applications/:id/status',
+  authenticate,
   requireRole('COMPANY'),
   controller.updateApplicationStatus
 );
+router.delete(
+  '/applications/:id',
+  authenticate,
+  requireRole('STUDENT'),
+  controller.withdrawApplication
+);
 
 // CVs
-router.get('/cvs', requireRole('STUDENT'), controller.listCVs);
-router.post('/cvs', requireRole('STUDENT'), upload.single('file'), controller.uploadCV);
-router.get('/cvs/:id/download', requireRole('STUDENT', 'COMPANY'), controller.downloadCV);
-router.delete('/cvs/:id', requireRole('STUDENT'), controller.deleteCV);
+router.get('/cvs', authenticate, requireRole('STUDENT'), controller.listCVs);
+router.post('/cvs', authenticate, requireRole('STUDENT'), upload.single('file'), controller.uploadCV);
+router.get('/cvs/:id/download', authenticate, requireRole('STUDENT', 'COMPANY'), controller.downloadCV);
+router.delete('/cvs/:id', authenticate, requireRole('STUDENT'), controller.deleteCV);
 
 export default router;

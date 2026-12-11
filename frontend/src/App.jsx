@@ -9,9 +9,12 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { RoleDashboardPlaceholder } from './pages/app/RoleDashboardPlaceholder';
 import { SchoolPartnershipsPage } from './pages/app/school/SchoolPartnershipsPage';
 import { SchoolJobsModerationPage } from './pages/app/school/SchoolJobsModerationPage';
+import { SchoolEventsPage } from './pages/app/school/SchoolEventsPage';
 import { CompanyPartnershipsPage } from './pages/app/company/CompanyPartnershipsPage';
 import { CompanyJobsPage } from './pages/app/company/CompanyJobsPage';
+import { CompanyEventsPage } from './pages/app/company/CompanyEventsPage';
 import { StudentJobsPage } from './pages/app/student/StudentJobsPage';
+import { StudentEventsPage } from './pages/app/student/StudentEventsPage';
 
 export default function App() {
   return (
@@ -48,13 +51,7 @@ export default function App() {
               />
               <Route
                 path="events"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Sự kiện & Điểm danh QR"
-                    subtitle="Tổ chức hội thảo và quản lý lượt tham gia."
-                    moduleName="Sự kiện & Điểm danh QR"
-                  />
-                }
+                element={<SchoolEventsPage />}
               />
               <Route
                 path="passports"
@@ -121,13 +118,7 @@ export default function App() {
               />
               <Route
                 path="events"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Đề xuất sự kiện / Workshop"
-                    subtitle="Phối hợp tổ chức hội thảo hướng nghiệp cùng Khoa."
-                    moduleName="Đề xuất sự kiện"
-                  />
-                }
+                element={<CompanyEventsPage />}
               />
               <Route
                 path="messages"
@@ -170,13 +161,7 @@ export default function App() {
               />
               <Route
                 path="events"
-                element={
-                  <RoleDashboardPlaceholder
-                    title="Sự kiện & Workshop"
-                    subtitle="Đăng ký tham gia hội thảo và điểm danh QR."
-                    moduleName="Sự kiện & Workshop"
-                  />
-                }
+                element={<StudentEventsPage />}
               />
             </Route>
           </Route>

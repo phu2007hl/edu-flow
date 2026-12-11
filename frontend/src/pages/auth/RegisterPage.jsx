@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, GraduationCap, Info, School } from 'lucide-react';
 import { Logo } from '../../components/ui/Logo';
@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { getRoleHomePath, useAuth } from '../../features/auth/AuthContext';
 import { registerSchema } from '../../features/auth/authSchemas';
+import { apiRequest } from '../../services/api';
 
 const ROLE_OPTIONS = [
   { value: 'STUDENT', label: 'Sinh viên', icon: GraduationCap },
@@ -29,11 +30,25 @@ export function RegisterPage() {
     studentCode: '',
     major: '',
     cohort: '',
+    schoolId: '',
   });
+  const [schools, setSchools] = useState([]);
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [pendingMessage, setPendingMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    apiRequest('/auth/schools', {}, { skipAuthRefresh: true })
+      .then((res) => {
+        const list = res.data?.items || [];
+        setSchools(list);
+        if (list.length > 0) {
+          setForm((prev) => ({ ...prev, schoolId: prev.schoolId || list[0].id }));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const requiresOrgApproval =
     form.role === 'SCHOOL' || form.role === 'COMPANY';
@@ -57,7 +72,10 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       const { confirmPassword: _confirm, ...payload } = parsed.data;
-      const res = await register(payload);
+      const res = await register({
+        ...payload,
+        ...(form.role === 'STUDENT' && form.schoolId ? { schoolId: form.schoolId } : {}),
+      });
       if (res.requiresApproval) {
         setPendingMessage(res.message);
       } else {
@@ -210,7 +228,32 @@ export function RegisterPage() {
               />
 
               {form.role === 'STUDENT' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <>
+                  {schools.length > 0 && (
+                    <div>
+                      <label
+                        htmlFor="studentSchool"
+                        className="block text-sm font-medium text-brand-text mb-1.5"
+                      >
+                        Trường đang theo học
+                      </label>
+                      <select
+                        id="studentSchool"
+                        value={form.schoolId}
+                        onChange={(e) =>
+                          setForm({ ...form, schoolId: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      >
+                        {schools.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Input
                     label="Mã sinh viên"
                     name="studentCode"
@@ -237,7 +280,8 @@ export function RegisterPage() {
                     onChange={(e) => setForm({ ...form, cohort: e.target.value })}
                     error={fieldErrors.cohort}
                   />
-                </div>
+                  </div>
+                </>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

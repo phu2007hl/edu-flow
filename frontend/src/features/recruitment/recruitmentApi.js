@@ -1,5 +1,9 @@
 import { apiRequest, getAccessToken } from '../../services/api';
 
+export function fetchTargetSchools() {
+  return apiRequest('/jobs/schools');
+}
+
 export function fetchJobs({ q = '', status = '', jobType = '' } = {}) {
   const params = new URLSearchParams();
   if (q.trim()) params.set('q', q.trim());
@@ -55,6 +59,12 @@ export function updateApplicationStatus(applicationId, payload) {
   return apiRequest(`/applications/${applicationId}/status`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
+  });
+}
+
+export function withdrawApplication(applicationId) {
+  return apiRequest(`/applications/${applicationId}`, {
+    method: 'DELETE',
   });
 }
 

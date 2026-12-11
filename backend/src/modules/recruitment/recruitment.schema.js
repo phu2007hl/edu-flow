@@ -6,6 +6,9 @@ export const createJobSchema = z.object({
     .trim()
     .min(3, 'Tiêu đề phải có ít nhất 3 ký tự.')
     .max(180),
+  schoolId: z
+    .string({ required_error: 'Vui lòng chọn Nhà trường tiếp nhận tin.' })
+    .min(1, 'Vui lòng chọn Nhà trường tiếp nhận tin.'),
   description: z
     .string({ required_error: 'Vui lòng nhập mô tả công việc.' })
     .trim()

@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { prisma } from '../../config/prisma.js';
 import {
   demoLoginSchema,
   forgotPasswordSchema,
@@ -143,6 +144,19 @@ export async function me(req, res) {
       user: req.user,
     },
   });
+}
+
+export async function listApprovedSchools(_req, res, next) {
+  try {
+    const schools = await prisma.organization.findMany({
+      where: { type: 'SCHOOL', status: 'APPROVED' },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    return res.json({ success: true, data: { items: schools } });
+  } catch (err) {
+    next(err);
+  }
 }
 
 export async function forgotPassword(req, res, next) {

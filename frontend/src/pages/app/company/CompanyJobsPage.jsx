@@ -23,6 +23,7 @@ import {
   downloadCV,
   fetchJobApplications,
   fetchJobs,
+  fetchTargetSchools,
   updateApplicationStatus,
   updateJob,
 } from '../../../features/recruitment/recruitmentApi';
@@ -44,6 +45,7 @@ const APP_STATUS_OPTIONS = [
 
 const jobFormSchema = z.object({
   title: z.string().trim().min(3, 'Tiêu đề tối thiểu 3 ký tự.'),
+  schoolId: z.string().min(1, 'Vui lòng chọn Nhà trường tiếp nhận tin.'),
   description: z.string().trim().min(10, 'Mô tả công việc tối thiểu 10 ký tự.'),
   requirements: z.string().trim().optional(),
   benefits: z.string().trim().optional(),
@@ -55,6 +57,7 @@ const jobFormSchema = z.object({
 export function CompanyJobsPage() {
   const { user } = useAuth();
   const [jobs, setJobs] = useState([]);
+  const [schools, setSchools] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
@@ -63,6 +66,7 @@ export function CompanyJobsPage() {
   const [editingJob, setEditingJob] = useState(null);
   const [form, setForm] = useState({
     title: '',
+    schoolId: '',
     description: '',
     requirements: '',
     benefits: '',
@@ -81,8 +85,12 @@ export function CompanyJobsPage() {
     setIsLoading(true);
     setError('');
     try {
-      const res = await fetchJobs();
-      setJobs(res.data.items);
+      const [jobsRes, schoolsRes] = await Promise.all([
+        fetchJobs(),
+        fetchTargetSchools(),
+      ]);
+      setJobs(jobsRes.data.items);
+      setSchools(schoolsRes.data.items);
     } catch (err) {
       setError(err.message || 'Không thể tải danh sách tin tuyển dụng.');
     } finally {
@@ -98,6 +106,7 @@ export function CompanyJobsPage() {
     setEditingJob(null);
     setForm({
       title: '',
+      schoolId: schools[0]?.id || '',
       description: '',
       requirements: '',
       benefits: '',
@@ -113,6 +122,7 @@ export function CompanyJobsPage() {
     setEditingJob(job);
     setForm({
       title: job.title || '',
+      schoolId: job.schoolId || schools[0]?.id || '',
       description: job.description || '',
       requirements: job.requirements || '',
       benefits: job.benefits || '',
@@ -122,6 +132,19 @@ export function CompanyJobsPage() {
     });
     setFormErrors({});
     setFormOpen(true);
+  }
+
+  async function handleCloseJob(job) {
+    try {
+      await updateJob(job.id, { status: 'CLOSED' });
+      setToast({ message: 'Đã đóng tin tuyển dụng.', type: 'success' });
+      await loadJobs();
+    } catch (err) {
+      setToast({
+        message: err.message || 'Không thể đóng tin tuyển dụng.',
+        type: 'error',
+      });
+    }
   }
 
   async function handleSaveJob(e) {
@@ -266,6 +289,7 @@ export function CompanyJobsPage() {
                     {job.title}
                   </h2>
                   <p className="text-sm text-slate-600">
+                    {job.school?.name ? `Gửi tới: ${job.school.name} • ` : ''}
                     {job.location || 'Chưa ghi địa điểm'} •{' '}
                     {job.salaryRange || 'Thỏa thuận'}
                   </p>
@@ -299,14 +323,26 @@ export function CompanyJobsPage() {
                     <Pencil className="w-4 h-4" aria-hidden="true" />
                     Sửa
                   </Button>
+                  {job.status === 'APPROVED' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={lockedDemo}
+                      onClick={() => handleCloseJob(job)}
+                    >
+                      Đóng tin
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
-                    disabled={lockedDemo}
+                    disabled={lockedDemo || (job._count?.applications || 0) > 0}
                     title={
                       lockedDemo
                         ? 'Tài khoản demo không thể xóa dữ liệu mẫu'
-                        : 'Xóa tin'
+                        : (job._count?.applications || 0) > 0
+                          ? 'Tin đã có ứng viên, chỉ có thể đóng tin'
+                          : 'Xóa tin'
                     }
                     onClick={() => handleDeleteJob(job)}
                     className="text-rose-600 hover:bg-rose-50"
@@ -336,6 +372,32 @@ export function CompanyJobsPage() {
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             error={formErrors.title}
           />
+          <div>
+            <label
+              htmlFor="jobSchoolSelect"
+              className="block text-sm font-medium text-brand-text mb-1.5"
+            >
+              Nhà trường tiếp nhận & kiểm duyệt tin
+            </label>
+            <select
+              id="jobSchoolSelect"
+              value={form.schoolId}
+              onChange={(e) => setForm({ ...form, schoolId: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-brand-text focus:border-primary focus:outline-none"
+            >
+              {schools.length === 0 && (
+                <option value="">Chưa có Nhà trường được duyệt</option>
+              )}
+              {schools.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            {formErrors.schoolId && (
+              <p className="mt-1 text-xs text-rose-600">{formErrors.schoolId}</p>
+            )}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <select
               value={form.jobType}

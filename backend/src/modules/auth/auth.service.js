@@ -100,6 +100,14 @@ export async function registerUser(input) {
         },
       });
       organizationId = org.id;
+    } else if (input.schoolId) {
+      const schoolOrg = await tx.organization.findFirst({
+        where: { id: input.schoolId, type: 'SCHOOL', status: 'APPROVED' },
+      });
+      if (!schoolOrg) {
+        throw new AppError('Trường học được chọn không hợp lệ.', 400);
+      }
+      organizationId = schoolOrg.id;
     }
 
     const user = await tx.user.create({

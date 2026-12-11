@@ -83,7 +83,7 @@ async function main() {
 
   const studentUser = await prisma.user.upsert({
     where: { email: 'student.demo@eduflow.vn' },
-    update: {},
+    update: { organizationId: schoolOrg.id },
     create: {
       email: 'student.demo@eduflow.vn',
       passwordHash: demoPasswordHash,
@@ -92,6 +92,7 @@ async function main() {
       role: 'STUDENT',
       status: 'ACTIVE',
       isDemo: true,
+      organizationId: schoolOrg.id,
       studentCode: 'SV2026001',
       major: 'Kỹ thuật Phần mềm',
       cohort: 'K2023',
@@ -212,6 +213,7 @@ async function main() {
         status: 'APPROVED',
         isDemo: true,
         companyId: companyOrg.id,
+        schoolId: schoolOrg.id,
         createdById: companyUser.id,
         reviewedById: schoolUser.id,
         reviewedAt: new Date(),
@@ -223,7 +225,7 @@ async function main() {
         companyId: companyOrg.id,
         title: 'Thực tập sinh Frontend ReactJS (Mẫu)',
       },
-      data: { isDemo: true },
+      data: { isDemo: true, schoolId: schoolOrg.id },
     });
   }
 

@@ -9,6 +9,7 @@ import authRoutes from './modules/auth/auth.routes.js';
 import landingRoutes from './modules/landing/landing.routes.js';
 import partnershipsRoutes from './modules/partnerships/partnerships.routes.js';
 import recruitmentRoutes from './modules/recruitment/recruitment.routes.js';
+import eventsRoutes from './modules/events/events.routes.js';
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api', landingRoutes);
 app.use('/api/partnerships', partnershipsRoutes);
+app.use('/api/events', eventsRoutes);
 app.use('/api', recruitmentRoutes);
 
 app.get(

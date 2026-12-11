@@ -7,6 +7,15 @@ import {
 } from './recruitment.schema.js';
 import * as service from './recruitment.service.js';
 
+export async function listSchools(_req, res, next) {
+  try {
+    const items = await service.listApprovedSchools();
+    return res.json({ success: true, data: { items } });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function listJobs(req, res, next) {
   try {
     const items = await service.listJobs(req.user, req.query);
@@ -172,6 +181,18 @@ export async function updateApplicationStatus(req, res, next) {
       success: true,
       message: 'Đã cập nhật trạng thái ứng tuyển.',
       data: { item },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function withdrawApplication(req, res, next) {
+  try {
+    await service.withdrawApplication(req.user, req.params.id);
+    return res.json({
+      success: true,
+      message: 'Đã rút đơn ứng tuyển.',
     });
   } catch (err) {
     next(err);

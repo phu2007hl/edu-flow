@@ -171,7 +171,8 @@ model Organization {
   schoolPartnerships  Partnership[] @relation("SchoolPartnerships")
   companyPartnerships Partnership[] @relation("CompanyPartnerships")
   events              Event[]
-  jobPosts            JobPost[]
+  jobPosts            JobPost[]     @relation("CompanyJobPosts")
+  schoolJobPosts      JobPost[]     @relation("SchoolJobPosts")
   evaluations         Evaluation[]
 
   @@index([type, status])
@@ -289,8 +290,10 @@ model JobPost {
   deadline        DateTime?
   isDemo          Boolean   @default(false)
 
-  companyId    String
-  company      Organization @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId    String?
+  company      Organization? @relation("CompanyJobPosts", fields: [companyId], references: [id], onDelete: Cascade)
+  schoolId     String?
+  school       Organization? @relation("SchoolJobPosts", fields: [schoolId], references: [id], onDelete: SetNull)
   createdById  String
   createdBy    User         @relation("CreatedJobs", fields: [createdById], references: [id], onDelete: Restrict)
   reviewedById String?
@@ -304,6 +307,7 @@ model JobPost {
 
   @@index([status, createdAt])
   @@index([companyId])
+  @@index([schoolId, status])
 }
 
 model Application {

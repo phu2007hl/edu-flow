@@ -25,6 +25,7 @@ import {
   fetchMyApplications,
   fetchMyCVs,
   uploadCV,
+  withdrawApplication,
 } from '../../../features/recruitment/recruitmentApi';
 
 const APP_STATUS_BADGE = {
@@ -145,6 +146,19 @@ export function StudentJobsPage() {
       await loadAll();
     } catch (err) {
       setToast({ message: err.message || 'Không thể xóa CV.', type: 'error' });
+    }
+  }
+
+  async function handleWithdraw(appId) {
+    try {
+      await withdrawApplication(appId);
+      setToast({ message: 'Đã rút đơn ứng tuyển.', type: 'success' });
+      await loadAll();
+    } catch (err) {
+      setToast({
+        message: err.message || 'Không thể rút đơn ứng tuyển.',
+        type: 'error',
+      });
     }
   }
 
@@ -309,7 +323,18 @@ export function StudentJobsPage() {
                       </p>
                     )}
                   </div>
-                  <Badge variant={st.variant}>{st.label}</Badge>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge variant={st.variant}>{st.label}</Badge>
+                    {app.status === 'SUBMITTED' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleWithdraw(app.id)}
+                      >
+                        Rút đơn
+                      </Button>
+                    )}
+                  </div>
                 </div>
               );
             })}
