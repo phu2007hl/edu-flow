@@ -155,7 +155,7 @@ export function AppLayout() {
 
   async function handleLogout() {
     await logout();
-    navigate('/');
+    await navigate('/');
   }
 
   const sidebarContent = (
@@ -335,7 +335,7 @@ export function AppLayout() {
                             if (!item.isRead) handleMarkRead(item.id).catch(() => {});
                             if (item.link) {
                               setNotifOpen(false);
-                              navigate(item.link);
+                              Promise.resolve(navigate(item.link)).catch(() => {});
                             }
                           }}
                           className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition ${

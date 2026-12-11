@@ -252,6 +252,162 @@ function MeetingCard({
   );
 }
 
+function CreateMeetingCard({
+  meetingForm,
+  setMeetingForm,
+  partnerships,
+  eligibleInvitees,
+  creatingMeeting,
+  onSubmit,
+}) {
+  return (
+    <Card className="p-5 h-fit">
+      <h2 className="font-display font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <Plus className="w-4 h-4 text-indigo-600" /> Tạo lịch họp mới
+      </h2>
+      <form onSubmit={onSubmit} className="space-y-3.5">
+        <Input
+          label="Tiêu đề cuộc họp"
+          value={meetingForm.title}
+          onChange={(e) =>
+            setMeetingForm({ ...meetingForm, title: e.target.value })
+          }
+          placeholder="VD: Họp rà soát tiến độ thực tập"
+          required
+        />
+
+        {partnerships.length > 0 && (
+          <div>
+            <label
+              htmlFor="meeting-partnership-select"
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
+              Gắn với hồ sơ MOU (tùy chọn)
+            </label>
+            <select
+              id="meeting-partnership-select"
+              value={meetingForm.partnershipId}
+              onChange={(e) =>
+                setMeetingForm({
+                  ...meetingForm,
+                  partnershipId: e.target.value,
+                  inviteeIds: [],
+                })
+              }
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"
+            >
+              <option value="">-- Không gắn MOU --</option>
+              {partnerships.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.code} – {p.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor="meeting-provider-select"
+            className="block text-xs font-semibold text-slate-700 mb-1"
+          >
+            Nền tảng phòng họp
+          </label>
+          <select
+            id="meeting-provider-select"
+            value={meetingForm.provider}
+            onChange={(e) =>
+              setMeetingForm({ ...meetingForm, provider: e.target.value })
+            }
+            className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"
+          >
+            <option value="JITSI">Jitsi Meet (Tự tạo link ngẫu nhiên)</option>
+            <option value="GOOGLE_MEET">Google Meet (Nhập link sẵn có)</option>
+          </select>
+          {meetingForm.provider === 'JITSI' && (
+            <p className="mt-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              Lưu ý: <strong>meet.jit.si</strong> hiện yêu cầu người tạo phòng (Host) đăng nhập Google/GitHub/Facebook để kích hoạt phòng; người được mời vào sau không cần đăng nhập.
+            </p>
+          )}
+        </div>
+
+        {meetingForm.provider === 'GOOGLE_MEET' && (
+          <Input
+            label="Link Google Meet"
+            value={meetingForm.meetingUrl}
+            onChange={(e) =>
+              setMeetingForm({ ...meetingForm, meetingUrl: e.target.value })
+            }
+            placeholder="https://meet.google.com/xxx-yyyy-zzz"
+            required
+          />
+        )}
+
+        <Input
+          label="Thời gian bắt đầu"
+          type="datetime-local"
+          value={meetingForm.scheduledAt}
+          onChange={(e) =>
+            setMeetingForm({ ...meetingForm, scheduledAt: e.target.value })
+          }
+          required
+        />
+        <Input
+          label="Thời lượng (phút)"
+          type="number"
+          min={15}
+          max={240}
+          value={meetingForm.durationMin}
+          onChange={(e) =>
+            setMeetingForm({ ...meetingForm, durationMin: e.target.value })
+          }
+        />
+
+        <div>
+          <span className="block text-xs font-semibold text-slate-700 mb-1">
+            Mời thành viên tham gia ({meetingForm.inviteeIds.length} đã chọn)
+          </span>
+          <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 p-2 space-y-1 bg-slate-50/50">
+            {eligibleInvitees.length === 0 ? (
+              <p className="text-xs text-slate-400 p-1">
+                Không có người nhận hợp lệ.
+              </p>
+            ) : (
+              eligibleInvitees.map((c) => {
+                const checked = meetingForm.inviteeIds.includes(c.id);
+                return (
+                  <label
+                    key={c.id}
+                    className="flex items-center gap-2 text-xs text-slate-700 px-1.5 py-1 rounded hover:bg-white cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        const next = e.target.checked
+                          ? [...meetingForm.inviteeIds, c.id]
+                          : meetingForm.inviteeIds.filter((id) => id !== c.id);
+                        setMeetingForm({ ...meetingForm, inviteeIds: next });
+                      }}
+                    />
+                    <span className="truncate">
+                      {c.fullName} ({c.organization?.name || c.role})
+                    </span>
+                  </label>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        <Button type="submit" className="w-full" disabled={creatingMeeting}>
+          {creatingMeeting ? 'Đang tạo...' : 'Tạo lịch họp & Gửi lời mời'}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
 export function MessagesAndMeetingsPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -1000,150 +1156,14 @@ export function MessagesAndMeetingsPage() {
       ) : (
         <div className="grid lg:grid-cols-3 gap-6">
           {canHost && (
-            <Card className="p-5 h-fit">
-              <h2 className="font-display font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-indigo-600" /> Tạo lịch họp mới
-              </h2>
-              <form onSubmit={handleCreateMeeting} className="space-y-3.5">
-                <Input
-                  label="Tiêu đề cuộc họp"
-                  value={meetingForm.title}
-                  onChange={(e) =>
-                    setMeetingForm({ ...meetingForm, title: e.target.value })
-                  }
-                  placeholder="VD: Họp rà soát tiến độ thực tập"
-                  required
-                />
-
-                {partnerships.length > 0 && (
-                  <div>
-                    <label
-                      htmlFor="meeting-partnership-select"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
-                    >
-                      Gắn với hồ sơ MOU (tùy chọn)
-                    </label>
-                    <select
-                      id="meeting-partnership-select"
-                      value={meetingForm.partnershipId}
-                      onChange={(e) =>
-                        setMeetingForm({
-                          ...meetingForm,
-                          partnershipId: e.target.value,
-                          inviteeIds: [],
-                        })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"
-                    >
-                      <option value="">-- Không gắn MOU --</option>
-                      {partnerships.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.code} – {p.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                <div>
-                  <label
-                    htmlFor="meeting-provider-select"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
-                  >
-                    Nền tảng phòng họp
-                  </label>
-                  <select
-                    id="meeting-provider-select"
-                    value={meetingForm.provider}
-                    onChange={(e) =>
-                      setMeetingForm({ ...meetingForm, provider: e.target.value })
-                    }
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"
-                  >
-                    <option value="JITSI">Jitsi Meet (Tự tạo link ngẫu nhiên)</option>
-                    <option value="GOOGLE_MEET">Google Meet (Nhập link sẵn có)</option>
-                  </select>
-                  {meetingForm.provider === 'JITSI' && (
-                    <p className="mt-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                      Lưu ý: <strong>meet.jit.si</strong> hiện yêu cầu người tạo phòng (Host) đăng nhập Google/GitHub/Facebook để kích hoạt phòng; người được mời vào sau không cần đăng nhập.
-                    </p>
-                  )}
-                </div>
-
-                {meetingForm.provider === 'GOOGLE_MEET' && (
-                  <Input
-                    label="Link Google Meet"
-                    value={meetingForm.meetingUrl}
-                    onChange={(e) =>
-                      setMeetingForm({ ...meetingForm, meetingUrl: e.target.value })
-                    }
-                    placeholder="https://meet.google.com/xxx-yyyy-zzz"
-                    required
-                  />
-                )}
-
-                <Input
-                  label="Thời gian bắt đầu"
-                  type="datetime-local"
-                  value={meetingForm.scheduledAt}
-                  onChange={(e) =>
-                    setMeetingForm({ ...meetingForm, scheduledAt: e.target.value })
-                  }
-                  required
-                />
-                <Input
-                  label="Thời lượng (phút)"
-                  type="number"
-                  min={15}
-                  max={240}
-                  value={meetingForm.durationMin}
-                  onChange={(e) =>
-                    setMeetingForm({ ...meetingForm, durationMin: e.target.value })
-                  }
-                />
-
-                <div>
-                  <span className="block text-xs font-semibold text-slate-700 mb-1">
-                    Mời thành viên tham gia ({meetingForm.inviteeIds.length} đã chọn)
-                  </span>
-                  <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 p-2 space-y-1 bg-slate-50/50">
-                    {meetingEligibleInvitees.length === 0 ? (
-                      <p className="text-xs text-slate-400 p-1">
-                        Không có người nhận hợp lệ.
-                      </p>
-                    ) : (
-                      meetingEligibleInvitees.map((c) => {
-                        const checked = meetingForm.inviteeIds.includes(c.id);
-                        return (
-                          <label
-                            key={c.id}
-                            className="flex items-center gap-2 text-xs text-slate-700 px-1.5 py-1 rounded hover:bg-white cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) => {
-                                const next = e.target.checked
-                                  ? [...meetingForm.inviteeIds, c.id]
-                                  : meetingForm.inviteeIds.filter((id) => id !== c.id);
-                                setMeetingForm({ ...meetingForm, inviteeIds: next });
-                              }}
-                            />
-                            <span className="truncate">
-                              {c.fullName} ({c.organization?.name || c.role})
-                            </span>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-
-                <Button type="submit" className="w-full" disabled={creatingMeeting}>
-                  {creatingMeeting ? 'Đang tạo...' : 'Tạo lịch họp & Gửi lời mời'}
-                </Button>
-              </form>
-            </Card>
+            <CreateMeetingCard
+              meetingForm={meetingForm}
+              setMeetingForm={setMeetingForm}
+              partnerships={partnerships}
+              eligibleInvitees={meetingEligibleInvitees}
+              creatingMeeting={creatingMeeting}
+              onSubmit={handleCreateMeeting}
+            />
           )}
 
           <div className={`${meetingsColSpan} space-y-4`}>
