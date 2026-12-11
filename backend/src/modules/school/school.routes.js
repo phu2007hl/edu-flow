@@ -113,6 +113,12 @@ router.patch('/students/:studentId/verify', async (req, res, next) => {
     if (!student) {
       throw new AppError('Không tìm thấy sinh viên.', 404);
     }
+    if (req.user.isDemo && student.isDemo) {
+      throw new AppError(
+        'Tài khoản demo không được phép thay đổi trạng thái xác minh của sinh viên mẫu.',
+        403
+      );
+    }
     if (
       student.organizationId &&
       student.organizationId !== schoolId

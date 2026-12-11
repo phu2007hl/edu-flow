@@ -462,14 +462,16 @@ export function MessagesAndMeetingsPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <a
-                      href={m.meetingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> Tham gia
-                    </a>
+                    {/^https?:\/\//i.test(m.meetingUrl || '') && (
+                      <a
+                        href={m.meetingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> Tham gia
+                      </a>
+                    )}
                     {m.createdById === user?.id && (
                       <button
                         type="button"

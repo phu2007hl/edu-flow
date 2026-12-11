@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeHttpUrl } from '../../utils/validators.js';
 
 export const createEventSchema = z.object({
   title: z
@@ -9,12 +10,7 @@ export const createEventSchema = z.object({
   description: z.string().trim().max(3000).optional().or(z.literal('')),
   location: z.string().trim().max(200).optional().or(z.literal('')),
   isOnline: z.boolean().optional().default(false),
-  meetingUrl: z
-    .string()
-    .trim()
-    .url('Link phòng họp không hợp lệ.')
-    .optional()
-    .or(z.literal('')),
+  meetingUrl: safeHttpUrl('Link phòng họp không hợp lệ.'),
   startAt: z.string({ required_error: 'Vui lòng chọn thời gian bắt đầu.' }),
   endAt: z.string({ required_error: 'Vui lòng chọn thời gian kết thúc.' }),
   capacity: z

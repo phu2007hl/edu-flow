@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
 import { authenticate, requireRole } from '../../middlewares/auth.js';
 import { AppError } from '../../middlewares/errorHandler.js';
+import { safeHttpUrl } from '../../utils/validators.js';
 
 const router = Router();
 router.use(authenticate, requireRole('COMPANY'));
@@ -11,12 +12,7 @@ const updateProfileSchema = z.object({
   name: z.string().trim().min(2, 'Tên doanh nghiệp tối thiểu 2 ký tự.').max(160),
   industry: z.string().trim().max(120).optional().or(z.literal('')),
   address: z.string().trim().max(200).optional().or(z.literal('')),
-  website: z
-    .string()
-    .trim()
-    .url('Website không đúng định dạng URL.')
-    .optional()
-    .or(z.literal('')),
+  website: safeHttpUrl('Website không đúng định dạng URL.'),
   taxCode: z.string().trim().max(40).optional().or(z.literal('')),
   description: z.string().trim().max(1500).optional().or(z.literal('')),
 });
@@ -70,6 +66,12 @@ router.patch('/profile', async (req, res, next) => {
   try {
     if (!req.user.organizationId) {
       throw new AppError('Tài khoản Doanh nghiệp chưa gắn với tổ chức.', 403);
+    }
+    if (req.user.isDemo) {
+      throw new AppError(
+        'Tài khoản demo không được phép chỉnh sửa hồ sơ doanh nghiệp mẫu.',
+        403
+      );
     }
     const parsed = updateProfileSchema.parse(req.body);
     const updated = await prisma.organization.update({

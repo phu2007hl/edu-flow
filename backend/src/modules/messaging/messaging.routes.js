@@ -6,6 +6,7 @@ import { authenticate, requireRole } from '../../middlewares/auth.js';
 import { AppError } from '../../middlewares/errorHandler.js';
 import { getIO } from '../../socket.js';
 import { createNotification } from '../notifications/notifications.service.js';
+import { safeHttpUrl } from '../../utils/validators.js';
 
 const router = Router();
 const guard = [authenticate, requireRole('SCHOOL', 'COMPANY')];
@@ -156,7 +157,7 @@ const createMeetingSchema = z.object({
   title: z.string().trim().min(3, 'Tiêu đề cuộc họp tối thiểu 3 ký tự.').max(180),
   description: z.string().trim().max(1000).optional().or(z.literal('')),
   provider: z.enum(['JITSI', 'GOOGLE_MEET']).default('JITSI'),
-  meetingUrl: z.string().trim().url('Link họp không hợp lệ.').optional().or(z.literal('')),
+  meetingUrl: safeHttpUrl('Link họp không hợp lệ.'),
   scheduledAt: z.string({ required_error: 'Vui lòng chọn thời gian họp.' }),
   durationMin: z.number().int().min(15).max(240).optional().default(45),
 });

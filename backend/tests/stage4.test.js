@@ -248,6 +248,23 @@ describe('EduFlow Stage 4: Admin, Student Verify, Notifications, Reports, Messag
     assert.equal(profileGet.status, 200);
     assert.ok(profileGet.body.data.organization?.name);
 
+    const demoProfilePatch = await request(app)
+      .patch('/api/company/profile')
+      .set('Authorization', `Bearer ${companyToken}`)
+      .send({ name: 'Hacked Demo Org' });
+    assert.equal(demoProfilePatch.status, 403);
+
+    const unsafeMeetingRes = await request(app)
+      .post('/api/meetings')
+      .set('Authorization', `Bearer ${schoolToken}`)
+      .send({
+        title: 'XSS Meeting Test',
+        provider: 'GOOGLE_MEET',
+        meetingUrl: 'javascript:alert(1)',
+        scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+      });
+    assert.equal(unsafeMeetingRes.status, 400);
+
     const studentOv = await request(app)
       .get('/api/student/overview')
       .set('Authorization', `Bearer ${studentToken}`);

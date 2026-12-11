@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { safeHttpUrl } from '../../utils/validators.js';
 
 export const updatePassportSchema = z.object({
   isPublic: z.boolean().optional(),
@@ -19,12 +20,7 @@ export const createPassportItemSchema = z.object({
     .max(200),
   issuer: z.string().trim().max(160).optional().or(z.literal('')),
   description: z.string().trim().max(1500).optional().or(z.literal('')),
-  evidenceUrl: z
-    .string()
-    .trim()
-    .url('Liên kết minh chứng không hợp lệ.')
-    .optional()
-    .or(z.literal('')),
+  evidenceUrl: safeHttpUrl('Liên kết minh chứng không hợp lệ.'),
   achievedAt: z.string().optional().nullable().or(z.literal('')),
   isVisibleOnPublic: z.boolean().optional().default(true),
 });
