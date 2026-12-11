@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
@@ -14,9 +14,10 @@ import { createNotification } from '../notifications/notifications.service.js';
 import { assertPartnershipMember, canUsersCommunicate } from './contactPolicy.js';
 
 const router = Router();
+const MAX_MINUTES_FILE_BYTES = 10 * 1024 * 1024;
 const minutesUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: MAX_MINUTES_FILE_BYTES },
 });
 
 const createMeetingSchema = z.object({
@@ -37,15 +38,84 @@ function getMeetingLinkForRole(role) {
 }
 
 function formatIcsDate(date) {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  return date.toISOString().replaceAll('-', '').replaceAll(':', '').replace(/\.\d{3}Z$/, 'Z');
 }
 
 function escapeIcsText(str = '') {
   return String(str)
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\r?\n/g, '\\n');
+    .replaceAll('\\', String.raw`\\`)
+    .replaceAll(';', String.raw`\;`)
+    .replaceAll(',', String.raw`\,`)
+    .replaceAll('\r\n', String.raw`\n`)
+    .replaceAll('\n', String.raw`\n`);
+}
+
+function buildMeetingDateFilter(filter, now) {
+  if (filter === 'upcoming') return [{ scheduledAt: { gte: now } }];
+  if (filter === 'past') return [{ scheduledAt: { lt: now } }];
+  return [];
+}
+
+async function validateMeetingInvitees(host, rawInviteeIds, partnership) {
+  const uniqueInviteeIds = Array.from(
+    new Set(rawInviteeIds.filter((id) => id && id !== host.id))
+  );
+  if (uniqueInviteeIds.length === 0) return [];
+
+  const invitees = await prisma.user.findMany({
+    where: { id: { in: uniqueInviteeIds }, status: 'ACTIVE' },
+    select: {
+      id: true,
+      fullName: true,
+      role: true,
+      status: true,
+      organizationId: true,
+    },
+  });
+  if (invitees.length !== uniqueInviteeIds.length) {
+    throw new AppError('Có người được mời không tồn tại hoặc không khả dụng.', 400);
+  }
+
+  const allowedOrgIds = partnership
+    ? new Set([partnership.schoolId, partnership.companyId].filter(Boolean))
+    : null;
+
+  const checks = await Promise.all(
+    invitees.map(async (invitee) => ({
+      invitee,
+      allowed: await canUsersCommunicate(host, invitee),
+    }))
+  );
+
+  for (const { invitee, allowed } of checks) {
+    if (!allowed) {
+      throw new AppError(
+        `Không thể mời ${invitee.fullName} do chưa có mối liên hệ hợp lệ.`,
+        403
+      );
+    }
+    if (
+      allowedOrgIds &&
+      (!invitee.organizationId || !allowedOrgIds.has(invitee.organizationId))
+    ) {
+      throw new AppError(
+        `Người được mời ${invitee.fullName} không thuộc hai tổ chức trong hồ sơ MOU này.`,
+        403
+      );
+    }
+  }
+
+  return invitees;
+}
+
+function resolveMeetingUrl(provider, providedUrl) {
+  if (provider === 'JITSI' && !providedUrl) {
+    return `https://meet.jit.si/eduflow-${crypto.randomBytes(12).toString('hex')}`;
+  }
+  if (provider === 'GOOGLE_MEET' && !providedUrl) {
+    throw new AppError('Vui lòng nhập đường dẫn Google Meet.', 400);
+  }
+  return providedUrl;
 }
 
 export async function processMeetingReminders() {
@@ -65,33 +135,40 @@ export async function processMeetingReminders() {
     },
   });
 
-  for (const m of dueMeetings) {
-    await prisma.meeting.update({
-      where: { id: m.id },
-      data: { reminderSentAt: now },
-    });
+  if (dueMeetings.length === 0) return 0;
 
+  await prisma.meeting.updateMany({
+    where: { id: { in: dueMeetings.map((m) => m.id) } },
+    data: { reminderSentAt: now },
+  });
+
+  const notifTasks = [];
+  for (const m of dueMeetings) {
     const recipients = [
       { id: m.host.id, role: m.host.role },
       ...m.invites.map((inv) => ({ id: inv.user.id, role: inv.user.role })),
     ];
-
+    const timeLabel = m.scheduledAt.toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
     for (const r of recipients) {
-      await createNotification({
-        userId: r.id,
-        title: `Nhắc lịch họp sắp diễn ra: ${m.title}`,
-        body: `Cuộc họp bắt đầu lúc ${m.scheduledAt.toLocaleTimeString('vi-VN', {
-          hour: '2-digit',
-          minute: '2-digit',
-        })} (còn dưới 30 phút).`,
-        link: getMeetingLinkForRole(r.role),
-      });
+      notifTasks.push(
+        createNotification({
+          userId: r.id,
+          title: `Nhắc lịch họp sắp diễn ra: ${m.title}`,
+          body: `Cuộc họp bắt đầu lúc ${timeLabel} (còn dưới 30 phút).`,
+          link: getMeetingLinkForRole(r.role),
+        })
+      );
     }
   }
+
+  await Promise.all(notifTasks);
   return dueMeetings.length;
 }
 
-async function canAccessMeeting(meeting, user) {
+function canAccessMeeting(meeting, user) {
   if (user.role === 'ADMIN') return false;
   if (meeting.hostId === user.id) return true;
   if (meeting.invites?.some((i) => i.userId === user.id)) return true;
@@ -104,7 +181,6 @@ async function canAccessMeeting(meeting, user) {
   return false;
 }
 
-// List meetings visible to current user (upcoming / past / all, optional partnershipId)
 router.get(
   '/meetings',
   authenticate,
@@ -118,7 +194,10 @@ router.get(
         { hostId: req.user.id },
         { invites: { some: { userId: req.user.id } } },
       ];
-      if (req.user.organizationId && (req.user.role === 'SCHOOL' || req.user.role === 'COMPANY')) {
+      if (
+        req.user.organizationId &&
+        (req.user.role === 'SCHOOL' || req.user.role === 'COMPANY')
+      ) {
         accessConditions.push({
           partnership: {
             OR: [
@@ -133,11 +212,7 @@ router.get(
         AND: [
           { OR: accessConditions },
           ...(partnershipId ? [{ partnershipId }] : []),
-          ...(filter === 'upcoming'
-            ? [{ scheduledAt: { gte: now } }]
-            : filter === 'past'
-              ? [{ scheduledAt: { lt: now } }]
-              : []),
+          ...buildMeetingDateFilter(filter, now),
         ],
       };
 
@@ -189,63 +264,15 @@ router.post(
         throw new AppError('Thời gian họp không hợp lệ.', 400);
       }
 
-      let partnership = null;
-      if (parsed.partnershipId) {
-        partnership = await assertPartnershipMember(req.user, parsed.partnershipId);
-      }
-
-      const uniqueInviteeIds = Array.from(
-        new Set(parsed.inviteeIds.filter((id) => id && id !== req.user.id))
+      const partnership = parsed.partnershipId
+        ? await assertPartnershipMember(req.user, parsed.partnershipId)
+        : null;
+      const invitees = await validateMeetingInvitees(
+        req.user,
+        parsed.inviteeIds,
+        partnership
       );
-
-      let invitees = [];
-      if (uniqueInviteeIds.length > 0) {
-        invitees = await prisma.user.findMany({
-          where: { id: { in: uniqueInviteeIds }, status: 'ACTIVE' },
-          select: {
-            id: true,
-            fullName: true,
-            role: true,
-            status: true,
-            organizationId: true,
-          },
-        });
-        if (invitees.length !== uniqueInviteeIds.length) {
-          throw new AppError('Có người được mời không tồn tại hoặc không khả dụng.', 400);
-        }
-
-        for (const invitee of invitees) {
-          const allowed = await canUsersCommunicate(req.user, invitee);
-          if (!allowed) {
-            throw new AppError(
-              `Không thể mời ${invitee.fullName} do chưa có mối liên hệ hợp lệ.`,
-              403
-            );
-          }
-          if (partnership) {
-            const allowedOrgIds = [
-              partnership.schoolId,
-              partnership.companyId,
-            ].filter(Boolean);
-            if (
-              !invitee.organizationId ||
-              !allowedOrgIds.includes(invitee.organizationId)
-            ) {
-              throw new AppError(
-                `Người được mời ${invitee.fullName} không thuộc hai tổ chức trong hồ sơ MOU này.`,
-                403
-              );
-            }
-          }
-        }
-      }
-
-      let meetingUrl = parsed.meetingUrl;
-      if (parsed.provider === 'JITSI' && !meetingUrl) {
-        meetingUrl = `https://meet.jit.si/eduflow-${crypto.randomBytes(12).toString('hex')}`;
-      } else if (parsed.provider === 'GOOGLE_MEET' && !meetingUrl) {
-        throw new AppError('Vui lòng nhập đường dẫn Google Meet.', 400);
-      }
+      const meetingUrl = resolveMeetingUrl(parsed.provider, parsed.meetingUrl);
 
       const meeting = await prisma.meeting.create({
         data: {
@@ -287,14 +314,16 @@ router.post(
         },
       });
 
-      for (const inv of invitees) {
-        await createNotification({
-          userId: inv.id,
-          title: `Lời mời họp: ${meeting.title}`,
-          body: `${req.user.fullName} mời bạn tham gia cuộc họp lúc ${scheduledAt.toLocaleString('vi-VN')}.`,
-          link: getMeetingLinkForRole(inv.role),
-        });
-      }
+      await Promise.all(
+        invitees.map((inv) =>
+          createNotification({
+            userId: inv.id,
+            title: `Lời mời họp: ${meeting.title}`,
+            body: `${req.user.fullName} mời bạn tham gia cuộc họp lúc ${scheduledAt.toLocaleString('vi-VN')}.`,
+            link: getMeetingLinkForRole(inv.role),
+          })
+        )
+      );
 
       return res.status(201).json({
         success: true,
@@ -336,11 +365,11 @@ router.patch(
         data: { status, respondedAt: new Date() },
       });
 
+      const actionLabel =
+        status === 'ACCEPTED' ? 'xác nhận tham gia' : 'từ chối';
       await createNotification({
         userId: invite.meeting.hostId,
-        title: `${req.user.fullName} đã ${
-          status === 'ACCEPTED' ? 'xác nhận tham gia' : 'từ chối'
-        } cuộc họp`,
+        title: `${req.user.fullName} đã ${actionLabel} cuộc họp`,
         body: invite.meeting.title,
         link: getMeetingLinkForRole(invite.meeting.host.role),
       });
@@ -397,7 +426,6 @@ router.patch(
           minutesFileName: req.file.originalname,
         };
 
-        // Lưu biên bản vào hồ sơ MOU tương ứng nếu cuộc họp có gắn partnershipId
         if (meeting.partnershipId) {
           await prisma.document.create({
             data: {
@@ -446,10 +474,10 @@ router.get(
           invites: { select: { userId: true } },
         },
       });
-      if (!meeting || !meeting.minutesFileUrl) {
+      if (!meeting?.minutesFileUrl) {
         throw new AppError('Không tìm thấy tệp biên bản.', 404);
       }
-      if (!(await canAccessMeeting(meeting, req.user))) {
+      if (!canAccessMeeting(meeting, req.user)) {
         throw new AppError('Bạn không có quyền tải biên bản cuộc họp này.', 403);
       }
 
@@ -490,7 +518,7 @@ router.get(
       if (!meeting) {
         throw new AppError('Không tìm thấy cuộc họp.', 404);
       }
-      if (!(await canAccessMeeting(meeting, req.user))) {
+      if (!canAccessMeeting(meeting, req.user)) {
         throw new AppError('Bạn không có quyền xuất lịch họp này.', 403);
       }
 

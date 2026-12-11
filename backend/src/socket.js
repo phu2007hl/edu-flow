@@ -6,15 +6,17 @@ import { prisma } from './config/prisma.js';
 let ioInstance = null;
 
 export function initSocket(httpServer) {
-  const allowedOrigins = env.frontendUrl
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const allowedOrigins = new Set(
+    env.frontendUrl
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  );
 
   ioInstance = new Server(httpServer, {
     cors: {
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.has(origin)) {
           return callback(null, true);
         }
         return callback(new Error('Not allowed by CORS'));
@@ -34,7 +36,7 @@ export function initSocket(httpServer) {
         where: { id: payload.sub },
         select: { id: true, status: true },
       });
-      if (!user || user.status !== 'ACTIVE') {
+      if (user?.status !== 'ACTIVE') {
         return next(new Error('Unauthorized'));
       }
       socket.userId = user.id;
@@ -45,7 +47,7 @@ export function initSocket(httpServer) {
   });
 
   ioInstance.on('connection', (socket) => {
-    socket.join(`user:${socket.userId}`);
+    void socket.join(`user:${socket.userId}`);
     socket.activeConversationId = null;
 
     socket.on('room:focus', (conversationId) => {

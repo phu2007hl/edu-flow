@@ -57,8 +57,10 @@ export const updateAdminUserRole = (id, role) =>
     body: JSON.stringify({ role }),
   });
 
-export const fetchAdminOrganizations = (status = '') =>
-  apiRequest(`/admin/organizations${status ? `?status=${status}` : ''}`);
+export const fetchAdminOrganizations = (status = '') => {
+  const qs = status ? `?status=${status}` : '';
+  return apiRequest(`/admin/organizations${qs}`);
+};
 
 export const reviewAdminOrganization = (id, decision) =>
   apiRequest(`/admin/organizations/${id}/review`, {
@@ -97,13 +99,15 @@ export const fetchMessageContacts = () => apiRequest('/messages/contacts');
 export const fetchUnreadMessagesCount = () => apiRequest('/messages/unread-count');
 export const fetchConversations = () => apiRequest('/messages/conversations');
 
-export const fetchConversation = (partnerId, before = '') =>
-  apiRequest(
-    `/messages/conversations/${partnerId}${before ? `?before=${before}` : ''}`
-  );
+export const fetchConversation = (partnerId, before = '') => {
+  const qs = before ? `?before=${before}` : '';
+  return apiRequest(`/messages/conversations/${partnerId}${qs}`);
+};
 
-export const fetchRoomMessages = (roomId, before = '') =>
-  apiRequest(`/messages/rooms/${roomId}${before ? `?before=${before}` : ''}`);
+export const fetchRoomMessages = (roomId, before = '') => {
+  const qs = before ? `?before=${before}` : '';
+  return apiRequest(`/messages/rooms/${roomId}${qs}`);
+};
 
 export const markRoomAsRead = (roomId) =>
   apiRequest(`/messages/rooms/${roomId}/read`, { method: 'PATCH' });

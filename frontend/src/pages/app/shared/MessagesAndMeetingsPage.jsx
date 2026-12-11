@@ -57,6 +57,202 @@ const INVITE_STATUS_BADGE = {
   DECLINED: { label: 'Từ chối', variant: 'danger' },
 };
 
+function getPartnershipOrgSet(partnerships, partnershipId) {
+  const p = partnerships.find((x) => x.id === partnershipId);
+  if (!p) return null;
+  return new Set([p.schoolId, p.companyId].filter(Boolean));
+}
+
+function MessageBubble({ m, isMine, isGroup, onDownload }) {
+  return (
+    <div className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+      <div
+        className={`max-w-[78%] px-4 py-2.5 rounded-2xl text-sm ${
+          isMine
+            ? 'bg-indigo-600 text-white rounded-br-sm'
+            : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
+        }`}
+      >
+        {!isMine && isGroup && m.sender?.fullName && (
+          <p className="text-[11px] font-bold text-indigo-600 mb-0.5">
+            {m.sender.fullName}
+          </p>
+        )}
+        {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
+
+        {m.attachmentUrl && (
+          <button
+            type="button"
+            onClick={() => onDownload(m.id, m.attachmentName)}
+            className={`mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition ${
+              isMine
+                ? 'bg-indigo-500/50 text-white hover:bg-indigo-500'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate max-w-[200px]">
+              {m.attachmentName || 'Tệp đính kèm'}
+            </span>
+          </button>
+        )}
+
+        <div
+          className={`mt-1 flex items-center gap-2 text-[10px] ${
+            isMine ? 'text-indigo-200 justify-end' : 'text-slate-400'
+          }`}
+        >
+          <span>
+            {new Date(m.createdAt).toLocaleTimeString('vi-VN', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </span>
+          {isMine && m.readAt && <span>• Đã xem</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MeetingCard({
+  meeting,
+  currentUserId,
+  canHost,
+  onRsvp,
+  onOpenMinutes,
+  onDelete,
+  onDownloadIcs,
+  onDownloadMinutes,
+}) {
+  const myInvite = meeting.invites?.find((i) => i.userId === currentUserId);
+  const providerLabel =
+    meeting.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Jitsi Meet';
+
+  return (
+    <Card className="p-5 space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h4 className="font-display font-bold text-slate-900">
+              {meeting.title}
+            </h4>
+            <Badge variant="info">{providerLabel}</Badge>
+            {meeting.partnership && (
+              <Badge variant="primary">MOU: {meeting.partnership.code}</Badge>
+            )}
+          </div>
+          <p className="text-xs text-slate-600">
+            {new Date(meeting.scheduledAt).toLocaleTimeString('vi-VN', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}{' '}
+            • {meeting.durationMin} phút • Chủ trì: {meeting.host?.fullName}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onDownloadIcs(meeting.id)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" /> Thêm lịch (.ics)
+          </button>
+          {/^https?:\/\//i.test(meeting.meetingUrl || '') && (
+            <a
+              href={meeting.meetingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Tham gia
+            </a>
+          )}
+          {canHost && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onOpenMinutes(meeting)}
+            >
+              <FileText className="w-3.5 h-3.5" /> Biên bản
+            </Button>
+          )}
+          {meeting.hostId === currentUserId && (
+            <button
+              type="button"
+              onClick={() => onDelete(meeting.id)}
+              aria-label={`Xóa lịch họp ${meeting.title}`}
+              className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {meeting.invites && meeting.invites.length > 0 && (
+        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {meeting.invites.map((inv) => {
+              const st = INVITE_STATUS_BADGE[inv.status] || {
+                label: inv.status,
+                variant: 'neutral',
+              };
+              return (
+                <Badge key={inv.id} variant={st.variant}>
+                  {inv.user?.fullName}: {st.label}
+                </Badge>
+              );
+            })}
+          </div>
+
+          {myInvite && (
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="sm"
+                variant={myInvite.status === 'ACCEPTED' ? 'primary' : 'outline'}
+                onClick={() => onRsvp(meeting.id, 'ACCEPTED')}
+              >
+                <Check className="w-3.5 h-3.5" /> Tham gia
+              </Button>
+              <Button
+                size="sm"
+                variant={
+                  myInvite.status === 'DECLINED' ? 'secondary' : 'outline'
+                }
+                onClick={() => onRsvp(meeting.id, 'DECLINED')}
+              >
+                <X className="w-3.5 h-3.5" /> Từ chối
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {(meeting.notes || meeting.minutesFileName) && (
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
+          <p className="font-semibold text-slate-700">Biên bản cuộc họp:</p>
+          {meeting.notes && (
+            <p className="text-slate-600 whitespace-pre-wrap">{meeting.notes}</p>
+          )}
+          {meeting.minutesFileName && (
+            <button
+              type="button"
+              onClick={() =>
+                onDownloadMinutes(meeting.id, meeting.minutesFileName)
+              }
+              className="inline-flex items-center gap-1.5 text-indigo-600 font-semibold hover:underline"
+            >
+              <Download className="w-3.5 h-3.5" /> {meeting.minutesFileName}
+            </button>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function MessagesAndMeetingsPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -66,17 +262,17 @@ export function MessagesAndMeetingsPage() {
     []
   );
 
-  const initialTab = searchParams.get('tab') === 'meetings' ? 'meetings' : 'messages';
+  const initialTab =
+    searchParams.get('tab') === 'meetings' ? 'meetings' : 'messages';
   const [activeTab, setActiveTab] = useState(initialTab);
   const canHost = user?.role === 'SCHOOL' || user?.role === 'COMPANY';
 
-  // Data shared across tabs
   const [contacts, setContacts] = useState([]);
   const [partnerships, setPartnerships] = useState([]);
 
   // Messaging state
   const [conversations, setConversations] = useState([]);
-  const [activeRoom, setActiveRoom] = useState(null); // { id, isGroup, title, partnership, createdById, members, partner }
+  const [activeRoom, setActiveRoom] = useState(null);
   const [messages, setMessages] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(true);
@@ -89,7 +285,7 @@ export function MessagesAndMeetingsPage() {
   const bottomRef = useRef(null);
   const socketRef = useRef(null);
 
-  // Group & Report modals
+  // Modals state
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [groupForm, setGroupForm] = useState({
     title: '',
@@ -117,7 +313,6 @@ export function MessagesAndMeetingsPage() {
   });
   const [creatingMeeting, setCreatingMeeting] = useState(false);
 
-  // Minutes modal
   const [minutesModalMeeting, setMinutesModalMeeting] = useState(null);
   const [minutesNotes, setMinutesNotes] = useState('');
   const [minutesFile, setMinutesFile] = useState(null);
@@ -126,14 +321,21 @@ export function MessagesAndMeetingsPage() {
   const loadBaseData = useCallback(async () => {
     try {
       setLoadingRooms(true);
+      let mouPromise = Promise.resolve({ data: { items: [] } });
+      if (user?.role === 'SCHOOL') {
+        mouPromise = apiRequest('/partnerships').catch(() => ({
+          data: { items: [] },
+        }));
+      } else if (user?.role === 'COMPANY') {
+        mouPromise = apiRequest('/partnerships/company-view').catch(() => ({
+          data: { items: [] },
+        }));
+      }
+
       const [contactsRes, convsRes, mouRes] = await Promise.all([
         fetchMessageContacts(),
         fetchConversations(),
-        user?.role === 'SCHOOL'
-          ? apiRequest('/partnerships').catch(() => ({ data: { items: [] } }))
-          : user?.role === 'COMPANY'
-            ? apiRequest('/partnerships/company-view').catch(() => ({ data: { items: [] } }))
-            : Promise.resolve({ data: { items: [] } }),
+        mouPromise,
       ]);
       const convList = convsRes.data?.items || [];
       setContacts(contactsRes.data?.items || []);
@@ -143,9 +345,7 @@ export function MessagesAndMeetingsPage() {
       const paramRoom = searchParams.get('room');
       if (paramRoom) {
         const found = convList.find((c) => c.id === paramRoom);
-        if (found) {
-          setActiveRoom(found);
-        }
+        if (found) setActiveRoom(found);
       }
     } catch {
       showToast('Không thể tải dữ liệu liên hệ và hội thoại.', 'error');
@@ -167,11 +367,11 @@ export function MessagesAndMeetingsPage() {
   }, [meetingFilter, showToast]);
 
   useEffect(() => {
-    loadBaseData();
+    void loadBaseData();
   }, [loadBaseData]);
 
   useEffect(() => {
-    loadMeetings();
+    void loadMeetings();
   }, [loadMeetings]);
 
   const openRoomById = useCallback(
@@ -185,7 +385,9 @@ export function MessagesAndMeetingsPage() {
           setActiveRoom({
             ...room,
             ...conv,
-            title: conv.isGroup ? conv.title : room.title || room.otherUser?.fullName,
+            title: conv.isGroup
+              ? conv.title
+              : room.title || room.otherUser?.fullName,
           });
           setMessages(conv.messages || []);
           setHasMore(Boolean(conv.hasMore));
@@ -210,18 +412,16 @@ export function MessagesAndMeetingsPage() {
         const res = await fetchConversation(contact.id);
         const conv = res.data?.conversation;
         if (conv) {
-          const roomObj = {
+          setActiveRoom({
             id: conv.id,
             isGroup: false,
             title: contact.fullName,
             otherUser: contact,
             members: [contact],
-          };
-          setActiveRoom(roomObj);
+          });
           setMessages(conv.messages || []);
           setHasMore(Boolean(conv.hasMore));
           socketRef.current?.emit('room:focus', conv.id);
-          // Refresh conversation list if new 1-1 room created
           fetchConversations()
             .then((r) => setConversations(r.data?.items || []))
             .catch(() => {});
@@ -235,10 +435,9 @@ export function MessagesAndMeetingsPage() {
     [showToast]
   );
 
-  // Socket.IO realtime subscription
   useEffect(() => {
     const token = getAccessToken();
-    if (!token) return;
+    if (!token) return undefined;
     const socketOrigin =
       import.meta.env.VITE_SOCKET_URL || window.location.origin;
     const socket = io(socketOrigin, {
@@ -300,8 +499,7 @@ export function MessagesAndMeetingsPage() {
     if (!activeRoom?.id || messages.length === 0 || loadingOlder) return;
     try {
       setLoadingOlder(true);
-      const oldestId = messages[0].id;
-      const res = await fetchRoomMessages(activeRoom.id, oldestId);
+      const res = await fetchRoomMessages(activeRoom.id, messages[0].id);
       const older = res.data?.conversation?.messages || [];
       setMessages((prev) => [...older, ...prev]);
       setHasMore(Boolean(res.data?.conversation?.hasMore));
@@ -350,7 +548,7 @@ export function MessagesAndMeetingsPage() {
       setGroupForm({ title: '', partnershipId: '', memberIds: [] });
       await loadBaseData();
       if (res.data?.group) {
-        openRoomById(res.data.group);
+        await openRoomById(res.data.group);
       }
     } catch (err) {
       showToast(err.message || 'Không thể tạo nhóm.', 'error');
@@ -394,25 +592,21 @@ export function MessagesAndMeetingsPage() {
     }
   }
 
-  // Filter eligible members when an MOU is chosen in group or meeting form
   const groupEligibleContacts = useMemo(() => {
-    if (!groupForm.partnershipId) return [];
-    const p = partnerships.find((x) => x.id === groupForm.partnershipId);
-    if (!p) return [];
-    const orgIds = [p.schoolId, p.companyId].filter(Boolean);
+    const orgSet = getPartnershipOrgSet(partnerships, groupForm.partnershipId);
+    if (!orgSet) return [];
     return contacts.filter(
       (c) =>
         (c.role === 'SCHOOL' || c.role === 'COMPANY') &&
-        orgIds.includes(c.organizationId)
+        orgSet.has(c.organizationId)
     );
   }, [contacts, groupForm.partnershipId, partnerships]);
 
   const meetingEligibleInvitees = useMemo(() => {
     if (!meetingForm.partnershipId) return contacts;
-    const p = partnerships.find((x) => x.id === meetingForm.partnershipId);
-    if (!p) return contacts;
-    const orgIds = [p.schoolId, p.companyId].filter(Boolean);
-    return contacts.filter((c) => orgIds.includes(c.organizationId));
+    const orgSet = getPartnershipOrgSet(partnerships, meetingForm.partnershipId);
+    if (!orgSet) return contacts;
+    return contacts.filter((c) => orgSet.has(c.organizationId));
   }, [contacts, meetingForm.partnershipId, partnerships]);
 
   async function handleCreateMeeting(e) {
@@ -492,7 +686,6 @@ export function MessagesAndMeetingsPage() {
     }
   }
 
-  // Group meetings by date string
   const groupedMeetings = useMemo(() => {
     const map = new Map();
     for (const m of meetings) {
@@ -507,6 +700,8 @@ export function MessagesAndMeetingsPage() {
     }
     return Array.from(map.entries());
   }, [meetings]);
+
+  const meetingsColSpan = canHost ? 'lg:col-span-2' : 'lg:col-span-3';
 
   return (
     <div className="space-y-6">
@@ -548,7 +743,6 @@ export function MessagesAndMeetingsPage() {
 
       {activeTab === 'messages' ? (
         <div className="grid lg:grid-cols-3 gap-4 min-h-[540px]">
-          {/* Left Sidebar: Conversations + Contacts */}
           <Card className="p-4 flex flex-col gap-4 max-h-[640px] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -565,14 +759,19 @@ export function MessagesAndMeetingsPage() {
               )}
             </div>
 
-            {loadingRooms ? (
+            {loadingRooms && (
               <p className="text-xs text-slate-500">Đang tải hội thoại...</p>
-            ) : conversations.length === 0 ? (
+            )}
+            {!loadingRooms && conversations.length === 0 && (
               <p className="text-xs text-slate-500">Chưa có cuộc trò chuyện nào.</p>
-            ) : (
+            )}
+            {!loadingRooms && conversations.length > 0 && (
               <div className="space-y-1.5">
                 {conversations.map((c) => {
                   const active = activeRoom?.id === c.id;
+                  const lastPreview = c.lastMessage
+                    ? c.lastMessage.content || `[Tệp] ${c.lastMessage.attachmentName}`
+                    : '';
                   return (
                     <button
                       key={c.id}
@@ -600,14 +799,13 @@ export function MessagesAndMeetingsPage() {
                             MOU: {c.partnership.code}
                           </p>
                         )}
-                        {c.lastMessage && (
+                        {lastPreview && (
                           <p
                             className={`text-xs truncate mt-0.5 ${
                               active ? 'text-indigo-100' : 'text-slate-500'
                             }`}
                           >
-                            {c.lastMessage.content ||
-                              `[Tệp] ${c.lastMessage.attachmentName}`}
+                            {lastPreview}
                           </p>
                         )}
                       </div>
@@ -652,7 +850,6 @@ export function MessagesAndMeetingsPage() {
             </div>
           </Card>
 
-          {/* Right Chat Window */}
           <Card className="lg:col-span-2 flex flex-col overflow-hidden max-h-[640px]">
             {!activeRoom ? (
               <div className="flex-1 flex items-center justify-center p-8">
@@ -717,71 +914,24 @@ export function MessagesAndMeetingsPage() {
                     </div>
                   )}
 
-                  {loadingMessages ? (
+                  {loadingMessages && (
                     <p className="text-xs text-slate-500">Đang tải tin nhắn...</p>
-                  ) : messages.length === 0 ? (
+                  )}
+                  {!loadingMessages && messages.length === 0 && (
                     <p className="text-xs text-slate-500 text-center py-8">
                       Chưa có tin nhắn nào. Hãy gửi lời chào hoặc tài liệu đầu tiên.
                     </p>
-                  ) : (
-                    messages.map((m) => {
-                      const isMine = m.senderId === user?.id;
-                      return (
-                        <div
-                          key={m.id}
-                          className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
-                        >
-                          <div
-                            className={`max-w-[78%] px-4 py-2.5 rounded-2xl text-sm ${
-                              isMine
-                                ? 'bg-indigo-600 text-white rounded-br-sm'
-                                : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
-                            }`}
-                          >
-                            {!isMine && activeRoom.isGroup && m.sender?.fullName && (
-                              <p className="text-[11px] font-bold text-indigo-600 mb-0.5">
-                                {m.sender.fullName}
-                              </p>
-                            )}
-                            {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
-
-                            {m.attachmentUrl && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  downloadChatAttachment(m.id, m.attachmentName)
-                                }
-                                className={`mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition ${
-                                  isMine
-                                    ? 'bg-indigo-500/50 text-white hover:bg-indigo-500'
-                                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                                }`}
-                              >
-                                <Download className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate max-w-[200px]">
-                                  {m.attachmentName || 'Tệp đính kèm'}
-                                </span>
-                              </button>
-                            )}
-
-                            <div
-                              className={`mt-1 flex items-center gap-2 text-[10px] ${
-                                isMine ? 'text-indigo-200 justify-end' : 'text-slate-400'
-                              }`}
-                            >
-                              <span>
-                                {new Date(m.createdAt).toLocaleTimeString('vi-VN', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </span>
-                              {isMine && m.readAt && <span>• Đã xem</span>}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
                   )}
+                  {!loadingMessages &&
+                    messages.map((m) => (
+                      <MessageBubble
+                        key={m.id}
+                        m={m}
+                        isMine={m.senderId === user?.id}
+                        isGroup={activeRoom.isGroup}
+                        onDownload={downloadChatAttachment}
+                      />
+                    ))}
                   <div ref={bottomRef} />
                 </div>
 
@@ -849,7 +999,6 @@ export function MessagesAndMeetingsPage() {
           </Card>
         </div>
       ) : (
-        /* TAB PHÒNG HỌP */
         <div className="grid lg:grid-cols-3 gap-6">
           {canHost && (
             <Card className="p-5 h-fit">
@@ -869,10 +1018,14 @@ export function MessagesAndMeetingsPage() {
 
                 {partnerships.length > 0 && (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label
+                      htmlFor="meeting-partnership-select"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
                       Gắn với hồ sơ MOU (tùy chọn)
                     </label>
                     <select
+                      id="meeting-partnership-select"
                       value={meetingForm.partnershipId}
                       onChange={(e) =>
                         setMeetingForm({
@@ -894,10 +1047,14 @@ export function MessagesAndMeetingsPage() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="meeting-provider-select"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     Nền tảng phòng họp
                   </label>
                   <select
+                    id="meeting-provider-select"
                     value={meetingForm.provider}
                     onChange={(e) =>
                       setMeetingForm({ ...meetingForm, provider: e.target.value })
@@ -947,9 +1104,9 @@ export function MessagesAndMeetingsPage() {
                 />
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <span className="block text-xs font-semibold text-slate-700 mb-1">
                     Mời thành viên tham gia ({meetingForm.inviteeIds.length} đã chọn)
-                  </label>
+                  </span>
                   <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 p-2 space-y-1 bg-slate-50/50">
                     {meetingEligibleInvitees.length === 0 ? (
                       <p className="text-xs text-slate-400 p-1">
@@ -990,7 +1147,7 @@ export function MessagesAndMeetingsPage() {
             </Card>
           )}
 
-          <div className={`${canHost ? 'lg:col-span-2' : 'lg:col-span-3'} space-y-4`}>
+          <div className={`${meetingsColSpan} space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex gap-2">
                 {[
@@ -1017,176 +1174,45 @@ export function MessagesAndMeetingsPage() {
               </span>
             </div>
 
-            {loadingMeetings ? (
+            {loadingMeetings && (
               <Card className="p-6 text-sm text-slate-500">Đang tải lịch họp...</Card>
-            ) : groupedMeetings.length === 0 ? (
+            )}
+            {!loadingMeetings && groupedMeetings.length === 0 && (
               <EmptyState
                 icon={Calendar}
                 title="Chưa có lịch họp nào"
                 description="Các lịch họp sắp tới hoặc đã qua sẽ hiển thị theo từng ngày tại đây."
               />
-            ) : (
+            )}
+            {!loadingMeetings &&
               groupedMeetings.map(([dateLabel, dayMeetings]) => (
                 <div key={dateLabel} className="space-y-2.5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">
                     {dateLabel}
                   </h3>
-                  {dayMeetings.map((m) => {
-                    const myInvite = m.invites?.find((i) => i.userId === user?.id);
-                    return (
-                      <Card key={m.id} className="p-5 space-y-3">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="font-display font-bold text-slate-900">
-                                {m.title}
-                              </h4>
-                              <Badge variant="info">
-                                {m.provider === 'GOOGLE_MEET'
-                                  ? 'Google Meet'
-                                  : 'Jitsi Meet'}
-                              </Badge>
-                              {m.partnership && (
-                                <Badge variant="primary">
-                                  MOU: {m.partnership.code}
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-xs text-slate-600">
-                              {new Date(m.scheduledAt).toLocaleTimeString('vi-VN', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}{' '}
-                              • {m.durationMin} phút • Chủ trì: {m.host?.fullName}
-                            </p>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => downloadMeetingIcs(m.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                            >
-                              <CalendarPlus className="w-3.5 h-3.5" /> Thêm lịch (.ics)
-                            </button>
-                            {/^https?:\/\//i.test(m.meetingUrl || '') && (
-                              <a
-                                href={m.meetingUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" /> Tham gia
-                              </a>
-                            )}
-                            {canHost && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setMinutesModalMeeting(m);
-                                  setMinutesNotes(m.notes || '');
-                                  setMinutesFile(null);
-                                }}
-                              >
-                                <FileText className="w-3.5 h-3.5" /> Biên bản
-                              </Button>
-                            )}
-                            {m.hostId === user?.id && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteMeeting(m.id)}
-                                aria-label={`Xóa lịch họp ${m.title}`}
-                                className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* RSVP & Invitees */}
-                        {m.invites && m.invites.length > 0 && (
-                          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap gap-1.5">
-                              {m.invites.map((inv) => {
-                                const st = INVITE_STATUS_BADGE[inv.status] || {
-                                  label: inv.status,
-                                  variant: 'neutral',
-                                };
-                                return (
-                                  <Badge key={inv.id} variant={st.variant}>
-                                    {inv.user?.fullName}: {st.label}
-                                  </Badge>
-                                );
-                              })}
-                            </div>
-
-                            {myInvite && (
-                              <div className="flex items-center gap-1.5">
-                                <Button
-                                  size="sm"
-                                  variant={
-                                    myInvite.status === 'ACCEPTED'
-                                      ? 'primary'
-                                      : 'outline'
-                                  }
-                                  onClick={() => handleRsvp(m.id, 'ACCEPTED')}
-                                >
-                                  <Check className="w-3.5 h-3.5" /> Tham gia
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant={
-                                    myInvite.status === 'DECLINED'
-                                      ? 'secondary'
-                                      : 'outline'
-                                  }
-                                  onClick={() => handleRsvp(m.id, 'DECLINED')}
-                                >
-                                  <X className="w-3.5 h-3.5" /> Từ chối
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Minutes preview */}
-                        {(m.notes || m.minutesFileName) && (
-                          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
-                            <p className="font-semibold text-slate-700">
-                              Biên bản cuộc họp:
-                            </p>
-                            {m.notes && (
-                              <p className="text-slate-600 whitespace-pre-wrap">
-                                {m.notes}
-                              </p>
-                            )}
-                            {m.minutesFileName && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  downloadMeetingMinutes(m.id, m.minutesFileName)
-                                }
-                                className="inline-flex items-center gap-1.5 text-indigo-600 font-semibold hover:underline"
-                              >
-                                <Download className="w-3.5 h-3.5" />{' '}
-                                {m.minutesFileName}
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </Card>
-                    );
-                  })}
+                  {dayMeetings.map((m) => (
+                    <MeetingCard
+                      key={m.id}
+                      meeting={m}
+                      currentUserId={user?.id}
+                      canHost={canHost}
+                      onRsvp={handleRsvp}
+                      onOpenMinutes={(item) => {
+                        setMinutesModalMeeting(item);
+                        setMinutesNotes(item.notes || '');
+                        setMinutesFile(null);
+                      }}
+                      onDelete={handleDeleteMeeting}
+                      onDownloadIcs={downloadMeetingIcs}
+                      onDownloadMinutes={downloadMeetingMinutes}
+                    />
+                  ))}
                 </div>
-              ))
-            )}
+              ))}
           </div>
         </div>
       )}
 
-      {/* Modal Tạo nhóm trao đổi MOU */}
       <Modal
         isOpen={groupModalOpen}
         onClose={() => setGroupModalOpen(false)}
@@ -1201,10 +1227,14 @@ export function MessagesAndMeetingsPage() {
             required
           />
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor="group-mou-select"
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
               Hồ sơ MOU liên kết
             </label>
             <select
+              id="group-mou-select"
               value={groupForm.partnershipId}
               onChange={(e) =>
                 setGroupForm({
@@ -1225,9 +1255,9 @@ export function MessagesAndMeetingsPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <span className="block text-xs font-semibold text-slate-700 mb-1">
               Thành viên từ 2 tổ chức liên quan
-            </label>
+            </span>
             <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 p-2 space-y-1">
               {groupEligibleContacts.length === 0 ? (
                 <p className="text-xs text-slate-400 p-1">
@@ -1272,7 +1302,6 @@ export function MessagesAndMeetingsPage() {
         </form>
       </Modal>
 
-      {/* Modal Thành viên nhóm */}
       <Modal
         isOpen={membersModalOpen}
         onClose={() => setMembersModalOpen(false)}
@@ -1339,7 +1368,6 @@ export function MessagesAndMeetingsPage() {
         </div>
       </Modal>
 
-      {/* Modal Báo cáo vi phạm */}
       <Modal
         isOpen={reportModalOpen}
         onClose={() => setReportModalOpen(false)}
@@ -1354,6 +1382,7 @@ export function MessagesAndMeetingsPage() {
             value={reportReason}
             onChange={(e) => setReportReason(e.target.value)}
             placeholder="Mô tả chi tiết lý do báo cáo (tối thiểu 5 ký tự)..."
+            aria-label="Lý do báo cáo vi phạm"
             required
             className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
@@ -1370,7 +1399,6 @@ export function MessagesAndMeetingsPage() {
         </form>
       </Modal>
 
-      {/* Modal Biên bản cuộc họp */}
       <Modal
         isOpen={Boolean(minutesModalMeeting)}
         onClose={() => setMinutesModalMeeting(null)}
@@ -1384,10 +1412,14 @@ export function MessagesAndMeetingsPage() {
             </p>
           )}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label
+              htmlFor="minutes-notes-textarea"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
               Nội dung ghi chú / Kết luận cuộc họp
             </label>
             <textarea
+              id="minutes-notes-textarea"
               rows={4}
               value={minutesNotes}
               onChange={(e) => setMinutesNotes(e.target.value)}
@@ -1396,10 +1428,14 @@ export function MessagesAndMeetingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label
+              htmlFor="minutes-file-input"
+              className="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
               Đính kèm tệp biên bản (PDF, DOC/DOCX, ảnh — tối đa 10MB)
             </label>
             <input
+              id="minutes-file-input"
               type="file"
               accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
               onChange={(e) => setMinutesFile(e.target.files?.[0] || null)}

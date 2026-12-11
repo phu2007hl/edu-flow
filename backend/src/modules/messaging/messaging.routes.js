@@ -18,9 +18,10 @@ import {
 import meetingsRoutes from './meetings.routes.js';
 
 const router = Router();
+const MAX_CHAT_FILE_BYTES = 10 * 1024 * 1024;
 const chatUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  limits: { fileSize: MAX_CHAT_FILE_BYTES },
 });
 
 const chatRoles = [
@@ -41,12 +42,25 @@ function orderedPair(id1, id2) {
   return id1 < id2 ? [id1, id2] : [id2, id1];
 }
 
+function getOtherDirectUser(conv, currentUserId) {
+  if (conv.isGroup) return null;
+  return conv.userAId === currentUserId ? conv.userB : conv.userA;
+}
+
 async function ensureConversationMember(conversationId, user) {
   const conv = await prisma.conversation.findUnique({
     where: { id: conversationId },
     include: {
       members: { select: { userId: true, lastReadAt: true } },
-      partnership: { select: { id: true, title: true, code: true, schoolId: true, companyId: true } },
+      partnership: {
+        select: {
+          id: true,
+          title: true,
+          code: true,
+          schoolId: true,
+          companyId: true,
+        },
+      },
       reports: { where: { status: 'OPEN' }, select: { id: true } },
     },
   });
@@ -54,7 +68,6 @@ async function ensureConversationMember(conversationId, user) {
     throw new AppError('Không tìm thấy cuộc trò chuyện.', 404);
   }
 
-  // Admin chỉ xem được khi có báo cáo vi phạm đang mở
   if (user.role === 'ADMIN') {
     if (conv.reports.length === 0) {
       throw new AppError(
@@ -93,7 +106,6 @@ async function ensureDirectConversation(userAId, userBId) {
       },
     });
   } else {
-    // Đảm bảo luôn có bản ghi ConversationMember để tính unread / lastReadAt đồng nhất
     await prisma.conversationMember.createMany({
       data: [
         { conversationId: conv.id, userId: orderedA },
@@ -110,10 +122,6 @@ function getConversationMessagePath(role, convId) {
   if (role === 'COMPANY') return `/app/company/messages?room=${convId}`;
   return `/app/student/messages?room=${convId}`;
 }
-
-// ==========================================
-// CONTACTS & UNREAD SUMMARY
-// ==========================================
 
 router.get('/messages/contacts', ...chatRoles, async (req, res, next) => {
   try {
@@ -134,21 +142,22 @@ router.get('/messages/unread-count', authenticate, async (req, res, next) => {
       select: { conversationId: true, lastReadAt: true },
     });
 
-    let unreadCount = 0;
-    if (memberships.length > 0) {
-      const counts = await Promise.all(
-        memberships.map((m) =>
-          prisma.message.count({
-            where: {
-              conversationId: m.conversationId,
-              senderId: { not: req.user.id },
-              createdAt: { gt: m.lastReadAt },
-            },
-          })
-        )
-      );
-      unreadCount = counts.reduce((sum, c) => sum + c, 0);
+    if (memberships.length === 0) {
+      return res.json({ success: true, data: { unreadCount: 0 } });
     }
+
+    const counts = await Promise.all(
+      memberships.map((m) =>
+        prisma.message.count({
+          where: {
+            conversationId: m.conversationId,
+            senderId: { not: req.user.id },
+            createdAt: { gt: m.lastReadAt },
+          },
+        })
+      )
+    );
+    const unreadCount = counts.reduce((sum, c) => sum + c, 0);
 
     return res.json({ success: true, data: { unreadCount } });
   } catch (err) {
@@ -156,7 +165,6 @@ router.get('/messages/unread-count', authenticate, async (req, res, next) => {
   }
 });
 
-// Danh sách tất cả cuộc trò chuyện (1-1 và Nhóm) của người dùng
 router.get('/messages/conversations', ...chatRoles, async (req, res, next) => {
   try {
     const convs = await prisma.conversation.findMany({
@@ -194,11 +202,7 @@ router.get('/messages/conversations', ...chatRoles, async (req, res, next) => {
             createdAt: { gt: lastReadAt },
           },
         });
-        const otherUser = !conv.isGroup
-          ? conv.userAId === req.user.id
-            ? conv.userB
-            : conv.userA
-          : null;
+        const otherUser = getOtherDirectUser(conv, req.user.id);
         return {
           id: conv.id,
           isGroup: conv.isGroup,
@@ -220,10 +224,6 @@ router.get('/messages/conversations', ...chatRoles, async (req, res, next) => {
   }
 });
 
-// ==========================================
-// GROUP CONVERSATIONS (MOU-LINKED)
-// ==========================================
-
 const createGroupSchema = z.object({
   title: z.string().trim().min(3, 'Tên nhóm tối thiểu 3 ký tự.').max(160),
   partnershipId: z.string().min(1, 'Nhóm trao đổi phải gắn với một hồ sơ MOU.'),
@@ -242,10 +242,9 @@ router.post(
         parsed.partnershipId
       );
 
-      const allowedOrgIds = [
-        partnership.schoolId,
-        partnership.companyId,
-      ].filter(Boolean);
+      const allowedOrgIds = new Set(
+        [partnership.schoolId, partnership.companyId].filter(Boolean)
+      );
 
       const uniqueMemberIds = Array.from(
         new Set([req.user.id, ...parsed.memberIds])
@@ -266,10 +265,10 @@ router.post(
         );
       }
 
-      const invalidMember = users.find(
-        (u) => !u.organizationId || !allowedOrgIds.includes(u.organizationId)
+      const hasInvalidMember = users.some(
+        (u) => !u.organizationId || !allowedOrgIds.has(u.organizationId)
       );
-      if (invalidMember) {
+      if (hasInvalidMember) {
         throw new AppError(
           'Chỉ được thêm thành viên thuộc hai tổ chức trong hồ sơ MOU này.',
           403
@@ -322,18 +321,17 @@ router.post(
         where: { id: userId },
         select: { ...USER_BASIC_SELECT, status: true },
       });
-      if (!target || target.status !== 'ACTIVE') {
+      if (target?.status !== 'ACTIVE') {
         throw new AppError('Không tìm thấy thành viên hợp lệ.', 404);
       }
 
-      const allowedOrgIds = [
-        conv.partnership?.schoolId,
-        conv.partnership?.companyId,
-      ].filter(Boolean);
+      const allowedOrgIds = new Set(
+        [conv.partnership?.schoolId, conv.partnership?.companyId].filter(Boolean)
+      );
       if (
         (target.role !== 'SCHOOL' && target.role !== 'COMPANY') ||
         !target.organizationId ||
-        !allowedOrgIds.includes(target.organizationId)
+        !allowedOrgIds.has(target.organizationId)
       ) {
         throw new AppError(
           'Thành viên phải thuộc hai tổ chức liên quan trong hồ sơ MOU.',
@@ -386,10 +384,6 @@ router.delete(
   }
 );
 
-// ==========================================
-// MESSAGES READ / PAGINATE / SEND / ATTACHMENTS
-// ==========================================
-
 async function loadRoomMessages(convId, beforeId, limit = 30) {
   const safeLimit = Math.min(50, Math.max(1, Number(limit) || 30));
   let beforeDate = null;
@@ -435,14 +429,13 @@ async function markRoomRead(conv, userId) {
   });
 }
 
-// 1-1 conversation by partnerId (backward compatible + policy enforced)
 router.get('/messages/conversations/:partnerId', ...chatRoles, async (req, res, next) => {
   try {
     const partner = await prisma.user.findUnique({
       where: { id: req.params.partnerId },
       select: { ...USER_BASIC_SELECT, status: true },
     });
-    if (!partner || partner.status !== 'ACTIVE') {
+    if (partner?.status !== 'ACTIVE') {
       throw new AppError('Không tìm thấy người liên hệ.', 404);
     }
 
@@ -476,7 +469,6 @@ router.get('/messages/conversations/:partnerId', ...chatRoles, async (req, res, 
   }
 });
 
-// Unified room messages (1-1, group, or Admin oversight when reported)
 router.get(
   '/messages/rooms/:conversationId',
   authenticate,
@@ -553,6 +545,50 @@ router.patch(
   }
 );
 
+async function notifyRoomMembers({ conv, sender, message, trimmed, attachmentName }) {
+  const members = await prisma.conversationMember.findMany({
+    where: { conversationId: conv.id },
+    include: { user: { select: { id: true, role: true } } },
+  });
+
+  const io = getIO();
+  const activeSockets = io ? await io.fetchSockets() : [];
+
+  const notifTitle = conv.isGroup
+    ? `Tin nhắn mới trong ${conv.title || 'nhóm trao đổi'}`
+    : `Tin nhắn mới từ ${sender.fullName}`;
+  const notifBody = trimmed
+    ? trimmed.slice(0, 120)
+    : `Đã gửi tệp đính kèm: ${attachmentName}`;
+
+  const notifTasks = [];
+  for (const m of members) {
+    if (io) {
+      io.to(`user:${m.userId}`).emit('message:new', {
+        conversationId: conv.id,
+        message,
+      });
+    }
+    if (m.userId === sender.id) continue;
+
+    const isViewingThisRoom = activeSockets.some(
+      (s) => s.userId === m.userId && s.activeConversationId === conv.id
+    );
+    if (!isViewingThisRoom) {
+      notifTasks.push(
+        createNotification({
+          userId: m.userId,
+          title: notifTitle,
+          body: notifBody,
+          link: getConversationMessagePath(m.user.role, conv.id),
+        })
+      );
+    }
+  }
+
+  await Promise.all(notifTasks);
+}
+
 async function handleSendMessage({ conv, sender, content, file }) {
   const trimmed = (content || '').trim();
   if (!trimmed && !file) {
@@ -595,46 +631,17 @@ async function handleSendMessage({ conv, sender, content, file }) {
   });
 
   await markRoomRead(conv, sender.id);
-
-  const members = await prisma.conversationMember.findMany({
-    where: { conversationId: conv.id },
-    include: { user: { select: { id: true, role: true } } },
+  await notifyRoomMembers({
+    conv,
+    sender,
+    message,
+    trimmed,
+    attachmentName: attachmentMeta.attachmentName,
   });
-
-  const io = getIO();
-  const activeSockets = io ? await io.fetchSockets() : [];
-
-  for (const m of members) {
-    if (io) {
-      io.to(`user:${m.userId}`).emit('message:new', {
-        conversationId: conv.id,
-        message,
-      });
-    }
-    if (m.userId !== sender.id) {
-      // Kiểm tra xem người nhận có đang mở đúng cuộc trò chuyện này không
-      const isViewingThisRoom = activeSockets.some(
-        (s) => s.userId === m.userId && s.activeConversationId === conv.id
-      );
-      if (!isViewingThisRoom) {
-        await createNotification({
-          userId: m.userId,
-          title: conv.isGroup
-            ? `Tin nhắn mới trong ${conv.title || 'nhóm trao đổi'}`
-            : `Tin nhắn mới từ ${sender.fullName}`,
-          body: trimmed
-            ? trimmed.slice(0, 120)
-            : `Đã gửi tệp đính kèm: ${attachmentMeta.attachmentName}`,
-          link: getConversationMessagePath(m.user.role, conv.id),
-        });
-      }
-    }
-  }
 
   return message;
 }
 
-// Send 1-1 message by partnerId (JSON or multipart/form-data)
 router.post(
   '/messages/conversations/:partnerId',
   ...chatRoles,
@@ -645,7 +652,7 @@ router.post(
         where: { id: req.params.partnerId },
         select: { ...USER_BASIC_SELECT, status: true },
       });
-      if (!partner || partner.status !== 'ACTIVE') {
+      if (partner?.status !== 'ACTIVE') {
         throw new AppError('Không tìm thấy người liên hệ.', 404);
       }
 
@@ -672,7 +679,6 @@ router.post(
   }
 );
 
-// Send message to any room (1-1 or group)
 router.post(
   '/messages/rooms/:conversationId',
   ...chatRoles,
@@ -697,7 +703,6 @@ router.post(
   }
 );
 
-// Secure attachment download (only conversation members, or Admin if reported)
 router.get(
   '/messages/attachments/:messageId/download',
   authenticate,
@@ -706,7 +711,7 @@ router.get(
       const msg = await prisma.message.findUnique({
         where: { id: req.params.messageId },
       });
-      if (!msg || !msg.attachmentUrl) {
+      if (!msg?.attachmentUrl) {
         throw new AppError('Không tìm thấy tệp đính kèm.', 404);
       }
       await ensureConversationMember(msg.conversationId, req.user);
@@ -739,7 +744,6 @@ router.get(
   }
 );
 
-// Report violation -> allows Admin oversight
 router.post(
   '/messages/rooms/:conversationId/report',
   ...chatRoles,
@@ -747,7 +751,11 @@ router.post(
     try {
       const { reason } = z
         .object({
-          reason: z.string().trim().min(5, 'Vui lòng mô tả lý do báo cáo (tối thiểu 5 ký tự).').max(500),
+          reason: z
+            .string()
+            .trim()
+            .min(5, 'Vui lòng mô tả lý do báo cáo (tối thiểu 5 ký tự).')
+            .max(500),
         })
         .parse(req.body);
       const { conv } = await ensureConversationMember(
@@ -794,7 +802,6 @@ router.get(
   }
 );
 
-// Mount Meetings router (/api/meetings/*)
 router.use(meetingsRoutes);
 
 export default router;

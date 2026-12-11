@@ -104,8 +104,10 @@ export function AppLayout() {
   }, [user?.id, user?.role]);
 
   useEffect(() => {
-    fetchNotifications();
-    const timer = setInterval(fetchNotifications, 30000);
+    void fetchNotifications();
+    const timer = setInterval(() => {
+      void fetchNotifications();
+    }, 30000);
     return () => clearInterval(timer);
   }, [fetchNotifications]);
 
@@ -277,7 +279,7 @@ export function AppLayout() {
                 onClick={() => {
                   const next = !notifOpen;
                   setNotifOpen(next);
-                  if (next) fetchNotifications();
+                  if (next) void fetchNotifications();
                 }}
                 className="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-indigo-600 transition focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 aria-label="Thông báo"
@@ -310,21 +312,23 @@ export function AppLayout() {
                   </div>
 
                   <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                    {notifLoading && notifications.length === 0 ? (
+                    {notifLoading && notifications.length === 0 && (
                       <p className="p-4 text-xs text-slate-500 text-center">
                         Đang tải thông báo...
                       </p>
-                    ) : notifications.length === 0 ? (
+                    )}
+                    {!notifLoading && notifications.length === 0 && (
                       <p className="p-6 text-xs text-slate-500 text-center">
                         Chưa có thông báo nào.
                       </p>
-                    ) : (
+                    )}
+                    {notifications.length > 0 &&
                       notifications.map((item) => (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => {
-                            if (!item.isRead) handleMarkRead(item.id);
+                            if (!item.isRead) void handleMarkRead(item.id);
                             if (item.link) {
                               setNotifOpen(false);
                               navigate(item.link);
@@ -351,8 +355,7 @@ export function AppLayout() {
                             {new Date(item.createdAt).toLocaleString('vi-VN')}
                           </p>
                         </button>
-                      ))
-                    )}
+                      ))}
                   </div>
                 </div>
               )}
