@@ -21,3 +21,14 @@ export const formRateLimiter = rateLimit({
     message: 'Quá nhiều yêu cầu gửi biểu mẫu. Vui lòng thử lại sau.',
   },
 });
+
+export const apiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Quá nhiều yêu cầu tới hệ thống. Vui lòng thử lại sau ít phút.',
+  },
+});

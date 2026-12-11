@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { apiRateLimiter } from './middlewares/rateLimit.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import landingRoutes from './modules/landing/landing.routes.js';
 import partnershipsRoutes from './modules/partnerships/partnerships.routes.js';
@@ -49,6 +50,7 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+app.use('/api', apiRateLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api', landingRoutes);
 app.use('/api/partnerships', partnershipsRoutes);

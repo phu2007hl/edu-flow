@@ -285,33 +285,55 @@ export async function deleteEvent(user, eventId) {
   await prisma.event.delete({ where: { id: eventId } });
 }
 
+async function markRegistrationCheckedIn(tx, regId, alreadyCheckedMessage) {
+  const result = await tx.eventRegistration.updateMany({
+    where: { id: regId, checkedInAt: null },
+    data: { checkedInAt: new Date() },
+  });
+  if (result.count === 0) {
+    throw new AppError(alreadyCheckedMessage, 409);
+  }
+  return tx.eventRegistration.findUnique({ where: { id: regId } });
+}
+
 export async function registerEvent(user, eventId) {
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    include: { _count: { select: { registrations: true } } },
-  });
-  if (!event || event.status !== 'PUBLISHED') {
-    throw new AppError('Sự kiện không tồn tại hoặc chưa mở đăng ký.', 404);
-  }
-  if (event.organizationId !== user.organizationId) {
-    throw new AppError(
-      'Bạn chỉ có thể đăng ký sự kiện do trường mình tổ chức.',
-      403
-    );
-  }
-  if (event.capacity && event._count.registrations >= event.capacity) {
-    throw new AppError('Sự kiện đã đủ số lượng người tham gia.', 400);
-  }
+  return prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw`
+      SELECT id, status, "organizationId", capacity
+      FROM "Event"
+      WHERE id = ${eventId}
+      FOR UPDATE
+    `;
+    const event = rows[0];
+    if (!event || event.status !== 'PUBLISHED') {
+      throw new AppError('Sự kiện không tồn tại hoặc chưa mở đăng ký.', 404);
+    }
+    if (event.organizationId !== user.organizationId) {
+      throw new AppError(
+        'Bạn chỉ có thể đăng ký sự kiện do trường mình tổ chức.',
+        403
+      );
+    }
 
-  const existing = await prisma.eventRegistration.findUnique({
-    where: { eventId_userId: { eventId, userId: user.id } },
-  });
-  if (existing) {
-    throw new AppError('Bạn đã đăng ký sự kiện này rồi.', 409);
-  }
+    const existing = await tx.eventRegistration.findUnique({
+      where: { eventId_userId: { eventId, userId: user.id } },
+    });
+    if (existing) {
+      throw new AppError('Bạn đã đăng ký sự kiện này rồi.', 409);
+    }
 
-  return prisma.eventRegistration.create({
-    data: { eventId, userId: user.id },
+    if (event.capacity) {
+      const currentCount = await tx.eventRegistration.count({
+        where: { eventId },
+      });
+      if (currentCount >= event.capacity) {
+        throw new AppError('Sự kiện đã đủ số lượng người tham gia.', 400);
+      }
+    }
+
+    return tx.eventRegistration.create({
+      data: { eventId, userId: user.id },
+    });
   });
 }
 
@@ -384,10 +406,11 @@ export async function manualCheckinRegistration(user, eventId, studentUserId) {
   }
 
   return prisma.$transaction(async (tx) => {
-    const updated = await tx.eventRegistration.update({
-      where: { id: reg.id },
-      data: { checkedInAt: new Date() },
-    });
+    const updated = await markRegistrationCheckedIn(
+      tx,
+      reg.id,
+      'Sinh viên này đã được điểm danh trước đó.'
+    );
 
     await grantEventPassportEvidence(tx, {
       studentId: studentUserId,
@@ -460,10 +483,11 @@ export async function checkinWithToken(user, rawToken) {
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const nextReg = await tx.eventRegistration.update({
-      where: { id: reg.id },
-      data: { checkedInAt: new Date() },
-    });
+    const nextReg = await markRegistrationCheckedIn(
+      tx,
+      reg.id,
+      'Bạn đã điểm danh sự kiện này rồi.'
+    );
 
     await grantEventPassportEvidence(tx, {
       studentId: user.id,

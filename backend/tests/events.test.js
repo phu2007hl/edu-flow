@@ -204,4 +204,58 @@ describe('EduFlow 3c: Events, Anti-Cheat QR, Capacity & Proposal Rejection', () 
       where: { title, passport: { studentId } },
     });
   });
+
+  it('prevents race conditions on concurrent capacity=1 registration and concurrent QR check-in', async () => {
+    const title = `Race Condition Event ${Date.now()}`;
+    const startAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const endAt = new Date(Date.now() + 55 * 60 * 1000).toISOString();
+
+    const createRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${schoolToken}`)
+      .send({ title, startAt, endAt, capacity: 1 });
+    assert.equal(createRes.status, 201);
+    const evId = createRes.body.data.item.id;
+    createdEventIds.push(evId);
+
+    const [r1, r2] = await Promise.all([
+      request(app)
+        .post(`/api/events/${evId}/register`)
+        .set('Authorization', `Bearer ${studentToken}`),
+      request(app)
+        .post(`/api/events/${evId}/register`)
+        .set('Authorization', `Bearer ${student2Token}`),
+    ]);
+    const regStatuses = [r1.status, r2.status].sort((a, b) => a - b);
+    assert.deepEqual(regStatuses, [201, 400]);
+
+    const winnerToken = r1.status === 201 ? studentToken : student2Token;
+    const winnerId = r1.status === 201 ? studentId : student2Id;
+
+    const qrRes = await request(app)
+      .get(`/api/events/${evId}/qr-token`)
+      .set('Authorization', `Bearer ${schoolToken}`);
+
+    const [c1, c2] = await Promise.all([
+      request(app)
+        .post('/api/events/checkin')
+        .set('Authorization', `Bearer ${winnerToken}`)
+        .send({ token: qrRes.body.data.token }),
+      request(app)
+        .post('/api/events/checkin')
+        .set('Authorization', `Bearer ${winnerToken}`)
+        .send({ token: qrRes.body.data.token }),
+    ]);
+    const checkinStatuses = [c1.status, c2.status].sort((a, b) => a - b);
+    assert.deepEqual(checkinStatuses, [200, 409]);
+
+    const passportCount = await prisma.passportItem.count({
+      where: { title, passport: { studentId: winnerId } },
+    });
+    assert.equal(passportCount, 1);
+
+    await prisma.passportItem.deleteMany({
+      where: { title, passport: { studentId: winnerId } },
+    });
+  });
 });
